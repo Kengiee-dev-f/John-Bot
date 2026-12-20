@@ -3,6 +3,7 @@ const config = require("./config");
 const { handleInteraction } = require("./tickets");
 const { attachAntiNuke, handleAntiNukeInteraction } = require("./anti-nuke");
 const { attachAntiSpam } = require("./anti-spam");
+const { handleCleanCommand } = require("./clean");
 
 if (!config.token) {
   console.error("DISCORD_TOKEN is missing.");
@@ -27,6 +28,7 @@ attachAntiSpam(client);
 client.on(Events.InteractionCreate, async interaction => {
   try {
     if (await handleAntiNukeInteraction(interaction)) return;
+    if (await handleCleanCommand(interaction)) return;
     await handleInteraction(interaction);
   } catch (error) {
     console.error("Interaction error:", error);
