@@ -43,7 +43,7 @@ async function sendAlert(guild, actor, action, count, reason) {
   const embed = new EmbedBuilder()
     .setColor(0xED4245)
     .setTitle("🚨 Anti-Nuke Alert")
-    .setDescription("Suspicious destructive activity detected. The responsible account has been quarantined.")
+    .setDescription("Suspicious destructive activity detected. Review the quarantine result and audit log immediately.")
     .addFields(
       { name: "Executor", value: actor ? `<@${actor.id}> (${actor.tag || actor.id})` : "Unknown", inline: true },
       { name: "Action", value: String(action), inline: true },
@@ -59,7 +59,7 @@ async function quarantine(guild, actor, reason) {
   const member = await guild.members.fetch(actor.id).catch(() => null);
   if (!member || member.id === guild.ownerId || member.permissions.has(PermissionFlagsBits.Administrator) && allowlisted.has(member.id)) return false;
 
-  const quarantineRole = await guild.roles.fetch(config.antiNukeQuarantineRoleId).catch(() => null);
+  if (!config.antiNukeQuarantineRoleId) {\n    console.error("Anti-Nuke: set ANTI_NUKE_QUARANTINE_ROLE_ID in FadeHost.");\n    return false;\n  }\n  const quarantineRole = await guild.roles.fetch(config.antiNukeQuarantineRoleId).catch(() => null);
   if (!quarantineRole) {
     console.error("Anti-Nuke: ANTI_NUKE_QUARANTINE_ROLE_ID is missing or invalid.");
     return false;
@@ -146,7 +146,7 @@ async function handleAntiNukeInteraction(interaction) {
     if (roles.length) await member.roles.add(roles, "Anti-Nuke quarantine lifted");
     db.prepare("DELETE FROM anti_nuke_quarantines WHERE guild_id = ? AND user_id = ?")
       .run(interaction.guildId, target.id);
-    await interaction.reply({ content: `Quarantine lifted for <@${target.id}>. Restored ${roles.length} role(s).", ephemeral: true });
+    await interaction.reply({ content: `Quarantine lifted for <@${target.id}>. Restored ${roles.length} role(s).`, ephemeral: true });
   } catch (error) {
     console.error("Unquarantine failed:", error);
     await interaction.reply({ content: "Could not restore roles. Check the bot's role hierarchy and permissions.", ephemeral: true });
