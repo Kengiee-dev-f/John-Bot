@@ -61,3 +61,9 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 ## Moderation commands
 
 - `/clean amount` — deletes 1-100 messages from the current channel. Requires the Discord **Manage Messages** permission. Messages older than 14 days are deleted individually because Discord does not allow bulk deletion of older messages.
+- `/ban user reason`, `/kick user reason`, and `/timeout user duration reason` — member moderation actions.
+- `/warn user reason`, `/warnings user`, and `/unwarn id` — persistent warning records stored in SQLite.
+- `/lock` and `/unlock` — deny or clear the @everyone Send Messages channel overwrite.
+- These moderation commands are restricted to members with Administrator or either configured role: `1584215825793941524` (all tickets) and `1584218632093827102` (Discord Issues tickets). The commands are checked in the bot, not by Discord's built-in permission gate.
+- The bot needs Ban Members, Kick Members, Moderate Members, Manage Channels and View Channel permissions for the respective actions. Its highest role must be above members it moderates.
+- `/timeout` duration is entered in minutes, up to 28 days. `/warnings` shows up to the 20 most recent warnings. Moderation actions are logged to the configured ticket log channel.
