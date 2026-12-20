@@ -2,6 +2,7 @@ require("dotenv").config();
 const { REST, Routes, SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
 const { unquarantineCommand } = require("./anti-nuke");
 const { cleanCommand } = require("./clean");
+const { moderationCommands } = require("./moderation");
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -17,6 +18,7 @@ const commands = [
     .toJSON(),
   unquarantineCommand,
   cleanCommand,
+  ...moderationCommands,
 ];
 
 new REST({ version: "10" })
