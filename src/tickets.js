@@ -9,9 +9,24 @@ const db = require("./database");
 const CATEGORIES = [
  { value:"discord_issues", label:"Discord Issues", description:"Help with Discord, server access, roles or channels." },
  { value:"game_issues", label:"Game Issues", description:"Report problems related to the game or gameplay." },
- { value:"moderation_appeals", label:"Moderation Action Appeals", description:"Appeal a moderation action or punishment." },
+ { value:"moderation_appeals", label:"Moderation Appeals", description:"Appeal a moderation action or punishment." },
  { value:"business_inquiries", label:"Business Inquiries", description:"Contact the team about partnerships or business matters." },
+ { value:"other", label:"Other", description:"Anything not covered by the other ticket categories." },
 ];
+const ROLE_ACCESS = {
+ discord_issues: ["1584215825793941524", "1584218632093827102"],
+ game_issues: ["1584215825793941524", "1584218976030953502", "1584218632093827102"],
+ business_inquiries: ["1584215825793941524"],
+ moderation_appeals: ["1584215825793941524", "1584218480759279839", "1584218384751394939", "1584216424316928061", "1584216923799814236", "1584218721650475060", "1584218761425330348", "1584218208380911676"],
+ other: ["1584215825793941524","1584218976030953502","1584218632093827102","1584218480759279839","1584218384751394939","1584216424316928061","1584216923799814236","1584218721650475060","1584218761425330348","1584218208380911676"],
+};
+const ROLE_PINGS = {
+ discord_issues: ["1584218632093827102"],
+ game_issues: ["1584218976030953502", "1584218632093827102"],
+ business_inquiries: [],
+ moderation_appeals: ["1584218976030953502", "1584218632093827102", "1584218208380911676"],
+ other: ["1584218976030953502","1584218632093827102","1584218208380911676"],
+};
 const COLORS = { primary:0x5865F2, success:0x57F287, danger:0xED4245, warning:0xFEE75C };
 const ticketEmbed = (title, description, color = COLORS.primary) =>
  new EmbedBuilder().setColor(color).setTitle(title).setDescription(description).setTimestamp();
@@ -161,7 +176,7 @@ async function handleModal(i) {
   const overwrites=[
    {id:guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},
    {id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AttachFiles,PermissionFlagsBits.EmbedLinks]},
-   ...config.moderatorRoleIds.map(id=>({id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages]})),
+   ...[...new Set([...(config.moderatorRoleIds || []), ...(ROLE_ACCESS[category] || [])])].map(id=>({id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages]})),
    {id:guild.members.me.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.AttachFiles]},
   ];
   const options={name:`ticket-${safeName(i.user.username)}-${Date.now().toString().slice(-6)}`,type:ChannelType.GuildText,topic:`Ticket owner: ${i.user.id} | Category: ${category}`,permissionOverwrites:overwrites};
@@ -170,7 +185,8 @@ async function handleModal(i) {
   db.prepare("INSERT INTO tickets(channel_id,guild_id,user_id,username,category,description,status,created_at) VALUES(?,?,?,?,?,?,'open',?)").run(channel.id,guild.id,i.user.id,i.user.username,category,description,Date.now());
   const label=CATEGORIES.find(c=>c.value===category).label;
   await channel.send({
-   content:[`<@${i.user.id}>`,...config.moderatorRoleIds.map(id=>`<@&${id}>`)].join(" "),
+   content:[`<@${i.user.id}>`,...(ROLE_PINGS[category] || []).map(id=>`<@&${id}>`)].join(" "),
+   allowedMentions:{users:[i.user.id],roles:ROLE_PINGS[category] || []},
    embeds:[
     ticketEmbed("Welcome to Your Support Ticket!","Thank you for reaching out to our support team. Please make yourself comfortable. Our moderation team will review your request and assist you as soon as possible."),
     ticketEmbed("Description",`**Category:** ${label}\n\n${description}`),
