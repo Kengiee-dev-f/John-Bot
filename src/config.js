@@ -12,4 +12,5 @@ module.exports = {
   antiNukeAlertChannelId: process.env.ANTI_NUKE_ALERT_CHANNEL_ID || null,
   antiNukeQuarantineRoleId: process.env.ANTI_NUKE_QUARANTINE_ROLE_ID || null,
   antiNukeAllowlist: csv(process.env.ANTI_NUKE_ALLOWLIST_IDS),
+  antiNukeProtectedRoleIds: csv(process.env.ANTI_NUKE_PROTECTED_ROLE_IDS || "1584215825793941524"),
 };
