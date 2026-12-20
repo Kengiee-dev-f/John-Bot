@@ -53,6 +53,17 @@ const LIMITS = {
   [AuditLogEvent.AutoModerationRuleUpdate]: 2,
   [AuditLogEvent.AutoModerationRuleDelete]: 2,
 
+  [AuditLogEvent.ApplicationCommandPermissionUpdate]: 2,
+  [AuditLogEvent.OnboardingCreate]: 2,
+  [AuditLogEvent.OnboardingUpdate]: 2,
+  [AuditLogEvent.OnboardingPromptCreate]: 3,
+  [AuditLogEvent.OnboardingPromptUpdate]: 2,
+  [AuditLogEvent.OnboardingPromptDelete]: 2,
+
+  [AuditLogEvent.SoundboardSoundCreate]: 4,
+  [AuditLogEvent.SoundboardSoundUpdate]: 3,
+  [AuditLogEvent.SoundboardSoundDelete]: 2,
+
   [AuditLogEvent.IntegrationCreate]: 2,
   [AuditLogEvent.IntegrationUpdate]: 2,
   [AuditLogEvent.IntegrationDelete]: 2,
