@@ -1,6 +1,7 @@
 require("dotenv").config();
 const { REST, Routes, SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
 const { unquarantineCommand } = require("./anti-nuke");
+const { cleanCommand } = require("./clean");
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -15,6 +16,7 @@ const commands = [
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .toJSON(),
   unquarantineCommand,
+  cleanCommand,
 ];
 
 new REST({ version: "10" })
