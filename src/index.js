@@ -2,6 +2,7 @@ const { Client, GatewayIntentBits, Events, Partials } = require("discord.js");
 const config = require("./config");
 const { handleInteraction } = require("./tickets");
 const { attachAntiNuke, handleAntiNukeInteraction } = require("./anti-nuke");
+const { attachAntiSpam } = require("./anti-spam");
 
 if (!config.token) {
   console.error("DISCORD_TOKEN is missing.");
@@ -21,6 +22,7 @@ const client = new Client({
 
 client.once(Events.ClientReady, c => console.log(`John-Bot is online as ${c.user.tag}`));
 attachAntiNuke(client);
+attachAntiSpam(client);
 
 client.on(Events.InteractionCreate, async interaction => {
   try {
