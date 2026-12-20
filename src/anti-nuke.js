@@ -32,8 +32,14 @@ CREATE TABLE IF NOT EXISTS anti_nuke_quarantines (
 const activity = new Map();
 const allowlisted = new Set(config.antiNukeAllowlist || []);
 
-function isProtected(actor, guild) {
-  return !actor || actor.id === guild.client.user.id || allowlisted.has(actor.id);
+async function isProtected(actor, guild) {
+  if (!actor || actor.id === guild.client.user.id || allowlisted.has(actor.id)) return true;
+
+  // Protect members who hold the configured administrator role.
+  const adminRoleIds = config.antiNukeProtectedRoleIds || [];
+  if (!adminRoleIds.length) return false;
+  const member = await guild.members.fetch(actor.id).catch(() => null);
+  return Boolean(member && adminRoleIds.some(roleId => member.roles.cache.has(roleId)));
 }
 
 async function sendAlert(guild, actor, action, count, reason) {
@@ -99,7 +105,7 @@ async function quarantine(guild, actor, reason) {
 
 async function handleAuditEntry(entry, guild) {
   const limit = LIMITS[entry.action];
-  if (!limit || !guild || !entry.executor || isProtected(entry.executor, guild)) return;
+  if (!limit || !guild || !entry.executor || await isProtected(entry.executor, guild)) return;
 
   const key = `${guild.id}:${entry.executor.id}:${entry.action}`;
   const now = Date.now();
