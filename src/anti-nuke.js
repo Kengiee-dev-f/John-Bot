@@ -1,0 +1,180 @@
+const {
+  AuditLogEvent, EmbedBuilder, SlashCommandBuilder, PermissionFlagsBits,
+} = require("discord.js");
+const config = require("./config");
+const db = require("./database");
+
+const WINDOW_MS = 10_000;
+const LIMITS = {
+  [AuditLogEvent.ChannelDelete]: 2,
+  [AuditLogEvent.RoleDelete]: 2,
+  [AuditLogEvent.MemberBanAdd]: 3,
+  [AuditLogEvent.MemberKick]: 3,
+  [AuditLogEvent.WebhookCreate]: 2,
+  [AuditLogEvent.WebhookDelete]: 2,
+  [AuditLogEvent.WebhookUpdate]: 3,
+  [AuditLogEvent.MemberPrune]: 1,
+  [AuditLogEvent.EmojiDelete]: 3,
+  [AuditLogEvent.StickerDelete]: 2,
+};
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS anti_nuke_quarantines (
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  original_roles TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, user_id)
+);
+`);
+
+const activity = new Map();
+const allowlisted = new Set(config.antiNukeAllowlist || []);
+
+async function isProtected(actor, guild) {
+  if (!actor || actor.id === guild.client.user.id || allowlisted.has(actor.id)) return true;
+
+  // Protect members who hold the configured administrator role.
+  const adminRoleIds = config.antiNukeProtectedRoleIds || [];
+  if (!adminRoleIds.length) return false;
+  const member = await guild.members.fetch(actor.id).catch(() => null);
+  return Boolean(member && adminRoleIds.some(roleId => member.roles.cache.has(roleId)));
+}
+
+async function sendAlert(guild, actor, action, count, reason) {
+  if (!config.antiNukeAlertChannelId) return;
+  const channel = await guild.channels.fetch(config.antiNukeAlertChannelId).catch(() => null);
+  if (!channel?.isTextBased()) return;
+  const embed = new EmbedBuilder()
+    .setColor(0xED4245)
+    .setTitle("🚨 Anti-Nuke Alert")
+    .setDescription("Suspicious destructive activity detected. Review the quarantine result and audit log immediately.")
+    .addFields(
+      { name: "Executor", value: actor ? `<@${actor.id}> (${actor.tag || actor.id})` : "Unknown", inline: true },
+      { name: "Action", value: String(action), inline: true },
+      { name: "Detections", value: String(count), inline: true },
+      { name: "Reason", value: reason.slice(0, 1000) },
+    )
+    .setTimestamp();
+  await channel.send({ embeds: [embed], allowedMentions: { users: [] } }).catch(console.error);
+}
+
+async function quarantine(guild, actor, reason) {
+  if (!actor || allowlisted.has(actor.id)) return false;
+  const member = await guild.members.fetch(actor.id).catch(() => null);
+  if (!member || member.id === guild.ownerId) return false;
+
+  if (!config.antiNukeQuarantineRoleId) {
+    console.error("Anti-Nuke: set ANTI_NUKE_QUARANTINE_ROLE_ID in FadeHost.");
+    return false;
+  }
+  const quarantineRole = await guild.roles.fetch(config.antiNukeQuarantineRoleId).catch(() => null);
+  if (!quarantineRole) {
+    console.error("Anti-Nuke: ANTI_NUKE_QUARANTINE_ROLE_ID is missing or invalid.");
+    return false;
+  }
+  if (quarantineRole.position >= guild.members.me.roles.highest.position) {
+    console.error("Anti-Nuke: quarantine role must be below the bot's highest role.");
+    return false;
+  }
+
+  const existing = db.prepare("SELECT user_id FROM anti_nuke_quarantines WHERE guild_id = ? AND user_id = ?").get(guild.id, member.id);
+  if (existing) return true;
+
+  const originalRoles = member.roles.cache
+    .filter(role => role.id !== guild.id && !role.managed && role.id !== quarantineRole.id)
+    .map(role => role.id);
+
+  try {
+    const removable = originalRoles.filter(id => {
+      const role = guild.roles.cache.get(id);
+      return role && role.editable;
+    });
+    if (removable.length) await member.roles.remove(removable, "Anti-Nuke quarantine");
+    await member.roles.add(quarantineRole, "Anti-Nuke quarantine");
+    db.prepare(`INSERT OR REPLACE INTO anti_nuke_quarantines
+      (guild_id, user_id, original_roles, reason, created_at) VALUES (?, ?, ?, ?, ?)`)
+      .run(guild.id, member.id, JSON.stringify(originalRoles), reason, Date.now());
+    return true;
+  } catch (error) {
+    console.error("Anti-Nuke quarantine failed:", error);
+    return false;
+  }
+}
+
+async function handleAuditEntry(entry, guild) {
+  const limit = LIMITS[entry.action];
+  if (!limit || !guild || !entry.executor || await isProtected(entry.executor, guild)) return;
+
+  const key = `${guild.id}:${entry.executor.id}:${entry.action}`;
+  const now = Date.now();
+  const recent = (activity.get(key) || []).filter(time => now - time <= WINDOW_MS);
+  recent.push(now);
+  activity.set(key, recent);
+
+  if (recent.length < limit) return;
+  activity.delete(key);
+
+  const label = Object.entries(AuditLogEvent).find(([, value]) => value === entry.action)?.[0] || String(entry.action);
+  const reason = `Threshold reached: ${recent.length} ${label} actions within ${WINDOW_MS / 1000} seconds.`;
+  const success = await quarantine(guild, entry.executor, reason);
+  await sendAlert(guild, entry.executor, label, recent.length,
+    success ? reason : `${reason} Quarantine could not be completed; check bot role hierarchy and permissions immediately.`);
+}
+
+// Manual recovery command. Only administrators can restore a quarantined member.
+async function handleAntiNukeInteraction(interaction) {
+  if (!interaction.isChatInputCommand() || interaction.commandName !== "unquarantine") return false;
+  if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+    await interaction.reply({ content: "You need Administrator permission to use this command.", ephemeral: true });
+    return true;
+  }
+
+  const target = interaction.options.getUser("user", true);
+  const row = db.prepare("SELECT * FROM anti_nuke_quarantines WHERE guild_id = ? AND user_id = ?")
+    .get(interaction.guildId, target.id);
+  if (!row) {
+    await interaction.reply({ content: "This user is not recorded as quarantined.", ephemeral: true });
+    return true;
+  }
+
+  const member = await interaction.guild.members.fetch(target.id).catch(() => null);
+  const quarantineRole = await interaction.guild.roles.fetch(config.antiNukeQuarantineRoleId).catch(() => null);
+  if (!member || !quarantineRole) {
+    await interaction.reply({ content: "Could not find the member or quarantine role.", ephemeral: true });
+    return true;
+  }
+
+  const roles = JSON.parse(row.original_roles).filter(id => {
+    const role = interaction.guild.roles.cache.get(id);
+    return role && role.editable && !role.managed;
+  });
+  try {
+    await member.roles.remove(quarantineRole, "Anti-Nuke quarantine lifted");
+    if (roles.length) await member.roles.add(roles, "Anti-Nuke quarantine lifted");
+    db.prepare("DELETE FROM anti_nuke_quarantines WHERE guild_id = ? AND user_id = ?")
+      .run(interaction.guildId, target.id);
+    await interaction.reply({ content: `Quarantine lifted for <@${target.id}>. Restored ${roles.length} role(s).`, ephemeral: true });
+  } catch (error) {
+    console.error("Unquarantine failed:", error);
+    await interaction.reply({ content: "Could not restore roles. Check the bot's role hierarchy and permissions.", ephemeral: true });
+  }
+  return true;
+}
+
+const unquarantineCommand = new SlashCommandBuilder()
+  .setName("unquarantine")
+  .setDescription("Restore a member's roles after Anti-Nuke quarantine.")
+  .addUserOption(option => option.setName("user").setDescription("Member to release").setRequired(true))
+  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+  .toJSON();
+
+function attachAntiNuke(client) {
+  client.on("guildAuditLogEntryCreate", (entry, guild) => {
+    handleAuditEntry(entry, guild).catch(error => console.error("Anti-Nuke error:", error));
+  });
+  console.log("Anti-Nuke protection loaded.");
+}
+
+module.exports = { attachAntiNuke, handleAntiNukeInteraction, unquarantineCommand };

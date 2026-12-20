@@ -1,0 +1,43 @@
+const { Client, GatewayIntentBits, Events, Partials } = require("discord.js");
+const config = require("./config");
+const { handleInteraction } = require("./tickets");
+const { attachAntiNuke, handleAntiNukeInteraction } = require("./anti-nuke");
+const { attachAntiSpam } = require("./anti-spam");
+
+if (!config.token) {
+  console.error("DISCORD_TOKEN is missing.");
+  process.exit(1);
+}
+
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildModeration,
+    GatewayIntentBits.GuildMembers,
+  ],
+  partials: [Partials.Channel, Partials.Message],
+});
+
+client.once(Events.ClientReady, c => console.log(`John-Bot is online as ${c.user.tag}`));
+attachAntiNuke(client);
+attachAntiSpam(client);
+
+client.on(Events.InteractionCreate, async interaction => {
+  try {
+    if (await handleAntiNukeInteraction(interaction)) return;
+    await handleInteraction(interaction);
+  } catch (error) {
+    console.error("Interaction error:", error);
+    const payload = {
+      content: "Something went wrong while processing this action. Please try again or contact a moderator.",
+      ephemeral: true,
+    };
+    if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
+    else await interaction.reply(payload).catch(() => {});
+  }
+});
+
+process.on("unhandledRejection", error => console.error("Unhandled promise rejection:", error));
+client.login(config.token);

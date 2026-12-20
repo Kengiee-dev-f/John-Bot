@@ -1,0 +1,50 @@
+# John-Bot
+
+Discord community management bot with a support ticket system and Anti-Nuke protection.
+
+## Requirements
+- Node.js 22+
+- Discord bot with Manage Channels, Manage Roles, View Channels, Send Messages, Read Message History, Attach Files and Embed Links permissions.
+- Enable the Message Content intent in the Discord Developer Portal for complete ticket transcripts.
+- The bot needs the View Audit Log permission for Anti-Nuke.
+
+## Setup
+1. Run `npm install`.
+2. Copy `.env.example` to `.env` and fill in the values.
+3. Invite the bot with the `bot` and `applications.commands` scopes and the permissions above.
+4. Register commands using `npm run register-commands`.
+5. Start using `npm start`.
+
+FadeHost: use Node.js 22, install command `npm install`, startup command `npm start`, and add environment values in the host panel. Store the bot token only as `DISCORD_TOKEN`; never commit it.
+
+## Environment
+- `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID`: required bot/application/server values.
+- `TICKET_CATEGORY_ID`, `TICKET_LOG_CHANNEL_ID`, `TICKET_TRANSCRIPT_CHANNEL_ID`: ticket configuration.
+- `TICKET_MODERATOR_ROLE_IDS`: comma-separated support team role IDs.
+- `PANEL_ALLOWED_CHANNEL_ID`: optional channel restriction for `/panelset`.
+- `ANTI_NUKE_ALERT_CHANNEL_ID`: channel where Anti-Nuke alerts are sent.
+- `ANTI_NUKE_QUARANTINE_ROLE_ID`: role applied to detected attackers. Configure this role to deny access to sensitive channels and dangerous permissions.
+- `ANTI_NUKE_ALLOWLIST_IDS`: optional comma-separated trusted user IDs.
+
+## Ticket features
+- `/panelset` publishes the support ticket panel.
+- Categories: Discord Issues, Game Issues, Moderation Appeals, Business Inquiries and Other.
+- Private channels, description modal (up to 1,000 characters), and one open ticket per user.
+- 30-minute cooldown after cancellation.
+- Moderator claim, unclaim, transfer, close, reopen and delete controls.
+- HTML transcripts are sent to the author by DM and to the configured transcript channel.
+- SQLite persistence for ticket state and cooldowns.
+
+## Anti-Nuke features
+- Monitors Discord audit-log events for repeated channel/role deletion, bans, kicks, webhook changes, pruning, and emoji/sticker deletion.
+- Thresholds are evaluated per executor over a rolling 10-second window.
+- On threshold breach, the bot removes the member's editable roles, applies the quarantine role, and sends an alert.
+- Server owner and IDs in `ANTI_NUKE_ALLOWLIST_IDS` are exempt.
+- Administrators can use `/unquarantine user:<member>` to restore roles saved before quarantine.
+- Quarantine records are stored in SQLite.
+
+## Important setup notes
+- Enable the `Server Members Intent` and `Guild Moderation` intent where applicable in the Discord Developer Portal; the bot also needs View Audit Log and Manage Roles.
+- Put the bot's highest role above every role it must remove or assign. Put the quarantine role below the bot's highest role.
+- Configure the quarantine role to deny access to sensitive channels; role assignment alone does not automatically block every permission granted by channel overwrites.
+- Test on a private test server before enabling on a production server. Audit-log delivery can be delayed, and no Anti-Nuke system can guarantee prevention of every destructive action.
