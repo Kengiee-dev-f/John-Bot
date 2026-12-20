@@ -56,3 +56,8 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - Put the bot's highest role above every role it must remove or assign. Put the quarantine role below the bot's highest role.
 - Configure the quarantine role to deny access to sensitive channels; role assignment alone does not automatically block every permission granted by channel overwrites.
 - Test on a private test server before enabling on a production server. Audit-log delivery can be delayed, and no Anti-Nuke system can guarantee prevention of every destructive action.
+
+
+## Moderation commands
+
+- `/clean amount` — deletes 1-100 messages from the current channel. Requires the Discord **Manage Messages** permission. Messages older than 14 days are deleted individually because Discord does not allow bulk deletion of older messages.
