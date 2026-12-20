@@ -31,7 +31,7 @@ const COLORS = { primary:0x5865F2, success:0x57F287, danger:0xED4245, warning:0x
 const ticketEmbed = (title, description, color = COLORS.primary) =>
  new EmbedBuilder().setColor(color).setTitle(title).setDescription(description).setTimestamp();
 
-function isModerator(member) {
+function isModerator(member, category = null) {
  if (!member) return false;
  if (member.permissions.has(PermissionFlagsBits.Administrator)) return true;
  const allowedRoles = category
