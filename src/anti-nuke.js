@@ -57,9 +57,13 @@ async function sendAlert(guild, actor, action, count, reason) {
 async function quarantine(guild, actor, reason) {
   if (!actor || allowlisted.has(actor.id)) return false;
   const member = await guild.members.fetch(actor.id).catch(() => null);
-  if (!member || member.id === guild.ownerId || member.permissions.has(PermissionFlagsBits.Administrator) && allowlisted.has(member.id)) return false;
+  if (!member || member.id === guild.ownerId) return false;
 
-  if (!config.antiNukeQuarantineRoleId) {\n    console.error("Anti-Nuke: set ANTI_NUKE_QUARANTINE_ROLE_ID in FadeHost.");\n    return false;\n  }\n  const quarantineRole = await guild.roles.fetch(config.antiNukeQuarantineRoleId).catch(() => null);
+  if (!config.antiNukeQuarantineRoleId) {
+    console.error("Anti-Nuke: set ANTI_NUKE_QUARANTINE_ROLE_ID in FadeHost.");
+    return false;
+  }
+  const quarantineRole = await guild.roles.fetch(config.antiNukeQuarantineRoleId).catch(() => null);
   if (!quarantineRole) {
     console.error("Anti-Nuke: ANTI_NUKE_QUARANTINE_ROLE_ID is missing or invalid.");
     return false;
@@ -76,10 +80,6 @@ async function quarantine(guild, actor, reason) {
     .filter(role => role.id !== guild.id && !role.managed && role.id !== quarantineRole.id)
     .map(role => role.id);
 
-  db.prepare(`INSERT OR REPLACE INTO anti_nuke_quarantines
-    (guild_id, user_id, original_roles, reason, created_at) VALUES (?, ?, ?, ?, ?)`)
-    .run(guild.id, member.id, JSON.stringify(originalRoles), reason, Date.now());
-
   try {
     const removable = originalRoles.filter(id => {
       const role = guild.roles.cache.get(id);
@@ -87,6 +87,9 @@ async function quarantine(guild, actor, reason) {
     });
     if (removable.length) await member.roles.remove(removable, "Anti-Nuke quarantine");
     await member.roles.add(quarantineRole, "Anti-Nuke quarantine");
+    db.prepare(`INSERT OR REPLACE INTO anti_nuke_quarantines
+      (guild_id, user_id, original_roles, reason, created_at) VALUES (?, ?, ?, ?, ?)`)
+      .run(guild.id, member.id, JSON.stringify(originalRoles), reason, Date.now());
     return true;
   } catch (error) {
     console.error("Anti-Nuke quarantine failed:", error);
