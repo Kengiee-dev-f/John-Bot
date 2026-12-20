@@ -5,17 +5,57 @@ const config = require("./config");
 const db = require("./database");
 
 const WINDOW_MS = 10_000;
+// Structural/server-configuration actions only. Member-targeting audit events
+// (bans, kicks, member updates, member role changes, bot adds, etc.) are excluded.
 const LIMITS = {
+  [AuditLogEvent.GuildUpdate]: 2,
+
+  [AuditLogEvent.ChannelCreate]: 5,
+  [AuditLogEvent.ChannelUpdate]: 3,
   [AuditLogEvent.ChannelDelete]: 2,
+  [AuditLogEvent.ChannelOverwriteCreate]: 4,
+  [AuditLogEvent.ChannelOverwriteUpdate]: 3,
+  [AuditLogEvent.ChannelOverwriteDelete]: 3,
+
+  [AuditLogEvent.RoleCreate]: 4,
+  [AuditLogEvent.RoleUpdate]: 2,
   [AuditLogEvent.RoleDelete]: 2,
-  [AuditLogEvent.MemberBanAdd]: 3,
-  [AuditLogEvent.MemberKick]: 3,
+
+  [AuditLogEvent.InviteCreate]: 8,
+  [AuditLogEvent.InviteUpdate]: 5,
+  [AuditLogEvent.InviteDelete]: 8,
+
   [AuditLogEvent.WebhookCreate]: 2,
   [AuditLogEvent.WebhookDelete]: 2,
   [AuditLogEvent.WebhookUpdate]: 3,
-  [AuditLogEvent.MemberPrune]: 1,
+
+  [AuditLogEvent.EmojiCreate]: 5,
+  [AuditLogEvent.EmojiUpdate]: 3,
   [AuditLogEvent.EmojiDelete]: 3,
+  [AuditLogEvent.StickerCreate]: 4,
+  [AuditLogEvent.StickerUpdate]: 3,
   [AuditLogEvent.StickerDelete]: 2,
+
+  [AuditLogEvent.MessageBulkDelete]: 2,
+
+  [AuditLogEvent.StageInstanceCreate]: 4,
+  [AuditLogEvent.StageInstanceUpdate]: 3,
+  [AuditLogEvent.StageInstanceDelete]: 3,
+  [AuditLogEvent.GuildScheduledEventCreate]: 5,
+  [AuditLogEvent.GuildScheduledEventUpdate]: 3,
+  [AuditLogEvent.GuildScheduledEventDelete]: 3,
+
+  [AuditLogEvent.ThreadCreate]: 6,
+  [AuditLogEvent.ThreadUpdate]: 4,
+  [AuditLogEvent.ThreadDelete]: 3,
+
+  [AuditLogEvent.AutoModerationRuleCreate]: 3,
+  [AuditLogEvent.AutoModerationRuleUpdate]: 2,
+  [AuditLogEvent.AutoModerationRuleDelete]: 2,
+
+  [AuditLogEvent.IntegrationCreate]: 2,
+  [AuditLogEvent.IntegrationUpdate]: 2,
+  [AuditLogEvent.IntegrationDelete]: 2,
 };
 
 db.exec(`
