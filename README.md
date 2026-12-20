@@ -37,7 +37,7 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - SQLite persistence for ticket state and cooldowns.
 
 ## Anti-Nuke features
-- Monitors repeated server-structure and configuration changes: channel create/update/delete, channel permission overwrites, role create/update/delete, invites, webhooks, emojis, stickers, bulk message deletion, threads, stages, scheduled events, integrations and AutoMod rules.
+- Monitors repeated server-structure and configuration changes: channel create/update/delete, channel permission overwrites, role create/update/delete, invites, webhooks, emojis, stickers, bulk message deletion, threads, stages, scheduled events, integrations, AutoMod rules, onboarding settings, soundboard sounds and application-command permissions.
 - Thresholds are evaluated per executor over a rolling 10-second window.
 - On threshold breach, the bot removes the member's editable roles, applies the quarantine role, and sends an alert.
 - Server owner, IDs in `ANTI_NUKE_ALLOWLIST_IDS`, and members holding roles in `ANTI_NUKE_PROTECTED_ROLE_IDS` are exempt. The default protected roles are `1584215825793941524` and `1584218321971052666`.
