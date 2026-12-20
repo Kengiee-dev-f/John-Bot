@@ -4,7 +4,7 @@ Discord community management bot with a support ticket system, Anti-Nuke and Ant
 
 ## Requirements
 - Node.js 22+
-- Discord bot with Manage Channels, Manage Roles, View Channels, Send Messages, Read Message History, Attach Files and Embed Links permissions.
+- Discord bot with Manage Channels, Manage Roles, Manage Messages, View Channels, Send Messages, Read Message History, Attach Files and Embed Links permissions.
 - Enable the Message Content intent in the Discord Developer Portal for complete ticket transcripts.
 - The bot needs the View Audit Log permission for Anti-Nuke and Kick Members for Anti-Spam.
 
