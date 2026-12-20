@@ -34,7 +34,10 @@ const ticketEmbed = (title, description, color = COLORS.primary) =>
 function isModerator(member) {
  if (!member) return false;
  if (member.permissions.has(PermissionFlagsBits.Administrator)) return true;
- return config.moderatorRoleIds.some((id) => member.roles.cache.has(id));
+ const allowedRoles = category
+  ? ["1584215825793941524", ...(ROLE_ACCESS[category] || [])]
+  : (config.moderatorRoleIds || []);
+ return [...new Set(allowedRoles)].some((id) => member.roles.cache.has(id));
 }
 function safeName(value) {
  return value.toLowerCase().replace(/[^a-z0-9]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"").slice(0,30) || "user";
@@ -109,7 +112,7 @@ async function closeTicket(channel, ticket, actor, reason, cooldown) {
 async function handleButton(i) {
  const ticket = getTicket(i.channelId);
  if (!ticket) return i.reply({content:"This channel is not a registered ticket.",ephemeral:true});
- const mod = isModerator(i.member);
+ const mod = isModerator(i.member, ticket.category);
  const action = i.customId.split(":")[1];
  if (action==="claim") {
   if (!mod) return i.reply({content:"Only moderators can claim tickets.",ephemeral:true});
@@ -176,7 +179,7 @@ async function handleModal(i) {
   const overwrites=[
    {id:guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},
    {id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AttachFiles,PermissionFlagsBits.EmbedLinks]},
-   ...[...new Set([...(config.moderatorRoleIds || []), ...(ROLE_ACCESS[category] || [])])].map(id=>({id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages]})),
+   ...[...new Set(["1584215825793941524", ...(ROLE_ACCESS[category] || [])])].map(id=>({id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages]})),
    {id:guild.members.me.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.AttachFiles]},
   ];
   const options={name:`ticket-${safeName(i.user.username)}-${Date.now().toString().slice(-6)}`,type:ChannelType.GuildText,topic:`Ticket owner: ${i.user.id} | Category: ${category}`,permissionOverwrites:overwrites};
@@ -196,9 +199,9 @@ async function handleModal(i) {
   return logAction(guild,"Ticket Created",`A new **${label}** ticket was created by <@${i.user.id}>: <#${channel.id}>.`,COLORS.success);
  }
  if(i.customId==="ticket:delete_modal") {
-  if(!isModerator(i.member)) return i.reply({content:"Only moderators can delete tickets.",ephemeral:true});
   const ticket=getTicket(i.channelId);
   if(!ticket) return i.reply({content:"Ticket record not found.",ephemeral:true});
+  if(!isModerator(i.member,ticket.category)) return i.reply({content:"Only this ticket's moderators can delete it.",ephemeral:true});
   await i.deferReply();
   const reason=i.fields.getTextInputValue("reason").trim();
   await deliverTranscript(i.channel,ticket,i.user.id,reason);
@@ -208,10 +211,10 @@ async function handleModal(i) {
   return;
  }
  if(i.customId==="ticket:transfer_modal") {
-  if(!isModerator(i.member)) return i.reply({content:"Only moderators can transfer tickets.",ephemeral:true});
   const ticket=getTicket(i.channelId); if(!ticket) return i.reply({content:"Ticket record not found.",ephemeral:true});
+  if(!isModerator(i.member,ticket.category)) return i.reply({content:"Only this ticket's moderators can transfer it.",ephemeral:true});
   const target=await i.guild.members.fetch(i.fields.getTextInputValue("target_id").trim()).catch(()=>null);
-  if(!target || !isModerator(target)) return i.reply({content:"That user is not a configured moderator on this server.",ephemeral:true});
+  if(!target || !isModerator(target,ticket.category)) return i.reply({content:"That user is not a configured moderator on this server.",ephemeral:true});
   db.prepare("UPDATE tickets SET claimed_by=? WHERE channel_id=?").run(target.id,i.channelId);
   await i.reply({embeds:[ticketEmbed("Ticket Transferred",`<@${i.user.id}> transferred this ticket to <@${target.id}>.`,COLORS.success)]});
   return logAction(i.guild,"Ticket Transferred",`Ticket <#${i.channelId}> transferred to <@${target.id}> by <@${i.user.id}>.`);
