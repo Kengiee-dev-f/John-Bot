@@ -37,10 +37,11 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - SQLite persistence for ticket state and cooldowns.
 
 ## Anti-Nuke features
-- Monitors Discord audit-log events for repeated channel/role deletion, bans, kicks, webhook changes, pruning, and emoji/sticker deletion.
+- Monitors repeated server-structure and configuration changes: channel create/update/delete, channel permission overwrites, role create/update/delete, invites, webhooks, emojis, stickers, bulk message deletion, threads, stages, scheduled events, integrations and AutoMod rules.
 - Thresholds are evaluated per executor over a rolling 10-second window.
 - On threshold breach, the bot removes the member's editable roles, applies the quarantine role, and sends an alert.
-- Server owner and IDs in `ANTI_NUKE_ALLOWLIST_IDS` are exempt.
+- Server owner, IDs in `ANTI_NUKE_ALLOWLIST_IDS`, and members holding roles in `ANTI_NUKE_PROTECTED_ROLE_IDS` are exempt. The default protected roles are `1584215825793941524` and `1584218321971052666`.
+- Member-targeting actions (bans, kicks, member updates, member role assignments and bot additions) are intentionally not monitored by this Anti-Nuke module.
 - Administrators can use `/unquarantine user:<member>` to restore roles saved before quarantine.
 - Quarantine records are stored in SQLite.
 
