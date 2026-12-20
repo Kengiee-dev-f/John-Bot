@@ -1,12 +1,12 @@
 # John-Bot
 
-Discord community management bot with a support ticket system and Anti-Nuke protection.
+Discord community management bot with a support ticket system, Anti-Nuke and Anti-Spam protection.
 
 ## Requirements
 - Node.js 22+
 - Discord bot with Manage Channels, Manage Roles, View Channels, Send Messages, Read Message History, Attach Files and Embed Links permissions.
 - Enable the Message Content intent in the Discord Developer Portal for complete ticket transcripts.
-- The bot needs the View Audit Log permission for Anti-Nuke.
+- The bot needs the View Audit Log permission for Anti-Nuke and Kick Members for Anti-Spam.
 
 ## Setup
 1. Run `npm install`.
@@ -25,6 +25,7 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - `ANTI_NUKE_ALERT_CHANNEL_ID`: channel where Anti-Nuke alerts are sent.
 - `ANTI_NUKE_QUARANTINE_ROLE_ID`: role applied to detected attackers. Configure this role to deny access to sensitive channels and dangerous permissions.
 - `ANTI_NUKE_ALLOWLIST_IDS`: optional comma-separated trusted user IDs.
+- `ANTI_SPAM_INVITE_URL`: invitation sent by DM to human members kicked for cross-channel spam.
 
 ## Ticket features
 - `/panelset` publishes the support ticket panel.
@@ -42,6 +43,12 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - Server owner and IDs in `ANTI_NUKE_ALLOWLIST_IDS` are exempt.
 - Administrators can use `/unquarantine user:<member>` to restore roles saved before quarantine.
 - Quarantine records are stored in SQLite.
+
+## Anti-Spam features
+- Detects the same text message sent by one account in 10 different channels within a rolling 10-second window.
+- Counts distinct channels, not repeated messages in one channel.
+- Kicks the sender after the threshold is reached. Human members receive a DM explaining the action and containing the rejoin invitation before the kick; bot accounts are kicked without a DM.
+- Requires the Kick Members permission and a bot role high enough to kick the targeted account.
 
 ## Important setup notes
 - Enable the `Server Members Intent` and `Guild Moderation` intent where applicable in the Discord Developer Portal; the bot also needs View Audit Log and Manage Roles.
