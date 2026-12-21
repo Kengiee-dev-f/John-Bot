@@ -3,6 +3,7 @@ const { REST, Routes, SlashCommandBuilder, PermissionFlagsBits } = require("disc
 const { unquarantineCommand } = require("./anti-nuke");
 const { cleanCommand } = require("./clean");
 const { moderationCommands } = require("./moderation");
+const { startupCommands } = require("./startup-sessions");
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -19,6 +20,7 @@ const commands = [
   unquarantineCommand,
   cleanCommand,
   ...moderationCommands,
+  ...startupCommands,
 ];
 
 new REST({ version: "10" })
