@@ -14,4 +14,7 @@ module.exports = {
   antiNukeAllowlist: csv(process.env.ANTI_NUKE_ALLOWLIST_IDS),
   antiNukeProtectedRoleIds: csv(process.env.ANTI_NUKE_PROTECTED_ROLE_IDS || "1584215825793941524,1584218321971052666"),
   antiSpamInviteUrl: process.env.ANTI_SPAM_INVITE_URL || "https://discord.gg/gAQMyd7Bva",
+  messageLogChannelId: "1583967440797180015",
+  serverLogChannelId: "1583967409184968795",
+  memberRoleLogChannelId: "1583967466621501490",
 };
