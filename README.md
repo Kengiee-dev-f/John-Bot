@@ -48,7 +48,7 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - HTML transcripts are sent to the author by DM and to the configured transcript channel.
 - SQLite persistence for ticket state and cooldowns.
 
-## Anti-Nuke features
+## Trusted users\n- Administrators can use `/trusted add user_id:<ID>` to exempt a user from Anti-Nuke and Anti-Spam.\n- `/trusted remove user_id:<ID>` revokes the exemption; `/trusted list` displays the current list.\n- Entries are stored in SQLite per server and survive restarts. Trusted users are not exempt from ordinary moderation commands or logging.\n\n## Anti-Nuke features
 - Monitors repeated server-structure and configuration changes: channel create/update/delete, channel permission overwrites, role create/update/delete, invites, webhooks, emojis, stickers, bulk message deletion, threads, stages, scheduled events, integrations, AutoMod rules, onboarding settings, soundboard sounds and application-command permissions.
 - Thresholds are evaluated per executor over a rolling 10-second window.
 - On threshold breach, the bot removes the member's editable roles, applies both configured quarantine roles, and sends an alert.
