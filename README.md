@@ -101,3 +101,10 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - Put the bot's highest role above every role it must remove or assign. Put both quarantine roles below the bot's highest role.
 - Configure the quarantine role to deny access to sensitive channels; role assignment alone does not automatically block every permission granted by channel overwrites.
 - Test on a private test server before enabling on a production server. Audit-log delivery can be delayed, and no Anti-Nuke system can guarantee prevention of every destructive action.
+
+
+## Idiot Sandwich counter
+- Tracks messages from Discord user `1267791371427643444` only.
+- Counts each occurrence of either `idiot sandwich` or `idiotic sandwich`, case-insensitively.
+- Posts the celebratory `CONGRATULATIONS NEW RECORD` message with the running total in the channel where the phrase was used.
+- The total is stored in SQLite and survives bot restarts.
