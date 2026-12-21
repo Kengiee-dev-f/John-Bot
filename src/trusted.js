@@ -1,6 +1,9 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
 const db = require("./database");
 
+// Permanent bot owner protection. This ID cannot be removed from protection.
+const OWNER_ID = "1191814686644117537";
+
 db.exec(`
 CREATE TABLE IF NOT EXISTS trusted_users (
   guild_id TEXT NOT NULL,
@@ -23,6 +26,16 @@ async function handleTrustedCommand(interaction) {
     const userId = interaction.options.getString("user_id", true).trim();
     if (!/^\d{17,20}$/.test(userId)) {
       await interaction.reply({ content: "That does not look like a valid Discord user ID. Provide the numeric ID only.", ephemeral: true });
+      return true;
+    }
+
+    if (userId === OWNER_ID && action === "remove") {
+      await interaction.reply({ content: "This user is the permanent bot owner and cannot be removed from protection.", ephemeral: true });
+      return true;
+    }
+
+    if (userId === OWNER_ID && action === "add") {
+      await interaction.reply({ content: "This user is permanently protected as the bot owner; adding them to the database is unnecessary.", ephemeral: true });
       return true;
     }
 
@@ -51,13 +64,14 @@ async function handleTrustedCommand(interaction) {
 
   if (action === "list") {
     const rows = db.prepare("SELECT user_id, added_by, created_at FROM trusted_users WHERE guild_id = ? ORDER BY created_at ASC").all(interaction.guildId);
+    const ownerLine = `👑 <@${OWNER_ID}> — `${OWNER_ID}` (Permanent Owner Protection)`;
     if (!rows.length) {
-      await interaction.reply({ content: "The trusted list is empty.", ephemeral: true });
+      await interaction.reply({ content: `**Trusted users (0):**\n${ownerLine}`, ephemeral: true, allowedMentions: { users: [] } });
       return true;
     }
     const lines = rows.slice(0, 40).map((row, index) => `${index + 1}. <@${row.user_id}> — \`${row.user_id}\``);
     await interaction.reply({
-      content: `**Trusted users (${rows.length}):**\n${lines.join("\n")}${rows.length > 40 ? "\n… and more." : ""}`,
+      content: `**Trusted users (${rows.length + 1}):**\n${lines.join("\n")}${rows.length > 39 ? "\n… and more." : ""}`,
       ephemeral: true,
       allowedMentions: { users: [] },
     });
