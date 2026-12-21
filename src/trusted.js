@@ -40,7 +40,7 @@ async function handleTrustedCommand(interaction) {
     const action = interaction.options.getSubcommand();
     if (action === "add" || action === "remove") {
       const userId = interaction.options.getString("user_id", true).trim();
-      if (!/^\\d{17,20}$/.test(userId)) {
+      if (!/^\d{17,20}$/.test(userId)) {
         await interaction.reply({ content: "Invalid Discord user ID. Provide the numeric ID only.", ephemeral: true });
         return true;
       }
@@ -54,8 +54,8 @@ async function handleTrustedCommand(interaction) {
           .run(interaction.guildId, userId, interaction.user.id, Date.now());
         await interaction.reply({
           content: result.changes
-            ? `<@\${userId}> can now manage ordinary Trusted users. This does not automatically add them to Trusted.`
-            : `<@\${userId}> is already a Trusted Manager.`,
+            ? `<@${userId}> can now manage ordinary Trusted users. This does not automatically add them to Trusted.`
+            : `<@${userId}> is already a Trusted Manager.`,
           ephemeral: true,
           allowedMentions: { users: [] },
         });
@@ -65,8 +65,8 @@ async function handleTrustedCommand(interaction) {
       const result = db.prepare("DELETE FROM trusted_managers WHERE guild_id = ? AND user_id = ?").run(interaction.guildId, userId);
       await interaction.reply({
         content: result.changes
-          ? `<@\${userId}> is no longer a Trusted Manager.`
-          : `<@\${userId}> was not a Trusted Manager.`,
+          ? `<@${userId}> is no longer a Trusted Manager.`
+          : `<@${userId}> was not a Trusted Manager.`,
         ephemeral: true,
         allowedMentions: { users: [] },
       });
@@ -75,8 +75,8 @@ async function handleTrustedCommand(interaction) {
 
     if (action === "list") {
       const rows = db.prepare("SELECT user_id FROM trusted_managers WHERE guild_id = ? ORDER BY created_at ASC").all(interaction.guildId);
-      const lines = [`👑 <@\${OWNER_ID}> — Permanent Owner`, ...rows.map((row, i) => `\${i + 1}. <@\${row.user_id}> — Trusted Manager`)];
-      await interaction.reply({ content: `**Trusted Managers (\${lines.length}):**\\n\${lines.join("\\n")}`, ephemeral: true, allowedMentions: { users: [] } });
+      const lines = [`👑 <@${OWNER_ID}> — Permanent Owner`, ...rows.map((row, i) => `${i + 1}. <@${row.user_id}> — Trusted Manager`)];
+      await interaction.reply({ content: `**Trusted Managers (${lines.length}):**\n${lines.join("\n")}`, ephemeral: true, allowedMentions: { users: [] } });
       return true;
     }
     return true;
@@ -92,7 +92,7 @@ async function handleTrustedCommand(interaction) {
   const action = interaction.options.getSubcommand();
   if (action === "add" || action === "remove") {
     const userId = interaction.options.getString("user_id", true).trim();
-    if (!/^\\d{17,20}$/.test(userId)) {
+    if (!/^\d{17,20}$/.test(userId)) {
       await interaction.reply({ content: "That does not look like a valid Discord user ID. Provide the numeric ID only.", ephemeral: true });
       return true;
     }
@@ -107,8 +107,8 @@ async function handleTrustedCommand(interaction) {
         .run(interaction.guildId, userId, interaction.user.id, Date.now());
       await interaction.reply({
         content: result.changes
-          ? `<@\${userId}> (\${userId}) has been added to the trusted list. They are exempt from Anti-Nuke and Anti-Spam.`
-          : `<@\${userId}> (\${userId}) is already trusted.`,
+          ? `<@${userId}> (${userId}) has been added to the trusted list. They are exempt from Anti-Nuke and Anti-Spam.`
+          : `<@${userId}> (${userId}) is already trusted.`,
         ephemeral: true,
         allowedMentions: { users: [] },
       });
@@ -118,8 +118,8 @@ async function handleTrustedCommand(interaction) {
     const result = db.prepare("DELETE FROM trusted_users WHERE guild_id = ? AND user_id = ?").run(interaction.guildId, userId);
     await interaction.reply({
       content: result.changes
-        ? `User \${userId} has been removed from the trusted list.`
-        : `User \${userId} was not on the trusted list.`,
+        ? `User ${userId} has been removed from the trusted list.`
+        : `User ${userId} was not on the trusted list.`,
       ephemeral: true,
     });
     return true;
@@ -127,10 +127,10 @@ async function handleTrustedCommand(interaction) {
 
   if (action === "list") {
     const rows = db.prepare("SELECT user_id FROM trusted_users WHERE guild_id = ? ORDER BY created_at ASC").all(interaction.guildId);
-    const ownerLine = `👑 <@\${OWNER_ID}> — \${OWNER_ID} (Permanent Owner Protection)`;
-    const lines = [ownerLine, ...rows.slice(0, 39).map((row, index) => `\${index + 2}. <@\${row.user_id}> — \`\${row.user_id}\``)];
+    const ownerLine = `👑 <@${OWNER_ID}> — ${OWNER_ID} (Permanent Owner Protection)`;
+    const lines = [ownerLine, ...rows.slice(0, 39).map((row, index) => `${index + 2}. <@${row.user_id}> — \`${row.user_id}\``)];
     await interaction.reply({
-      content: `**Trusted users (\${rows.length + 1}):**\\n\${lines.join("\\n")}\${rows.length > 39 ? "\\n… and more." : ""}`,
+      content: `**Trusted users (${rows.length + 1}):**\n${lines.join("\n")}${rows.length > 39 ? "\n… and more." : ""}`,
       ephemeral: true,
       allowedMentions: { users: [] },
     });
