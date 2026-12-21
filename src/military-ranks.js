@@ -12,6 +12,21 @@ const AUTHORIZED_ROLE_IDS = [
   "1584220265565659308",
 ];
 
+const DENIED_COMMAND_ROLE_IDS = [
+  "1584220444586942564", // Chieff Warriant Officer
+  "1584220472470667478", // Warriant Officer
+  "1584220513809473646", // Sergant Major
+  "1584220538673430609", // First Sergant
+  "1584220577550303292", // Master Sergant
+  "1584220596735312015", // Staff Sergant
+  "1584220627819307088", // Sergant
+  "1584220746564247613", // Corporal
+  "1584220774842241024", // Lance Corporal
+  "1584220805036900402", // Private Frist Class
+  "1584220829183647825", // Private
+  "1584220886817439794", // Recruit
+];
+
 const NO_COOLDOWN_ROLE_IDS = [
   "1584218632093827102",
   "1584215825793941524",
@@ -175,7 +190,11 @@ async function handleMilitaryRankCommand(interaction) {
   }
 
   const actor = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-  if (!actor || !AUTHORIZED_ROLE_IDS.some(id => actor.roles.cache.has(id))) {
+  if (
+    !actor ||
+    DENIED_COMMAND_ROLE_IDS.some(id => actor.roles.cache.has(id)) ||
+    !AUTHORIZED_ROLE_IDS.some(id => actor.roles.cache.has(id))
+  ) {
     await interaction.reply({
       content: "You do not have permission to use military rank commands.",
       ephemeral: true,
