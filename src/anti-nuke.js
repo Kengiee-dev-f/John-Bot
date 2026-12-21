@@ -85,6 +85,7 @@ const allowlisted = new Set(config.antiNukeAllowlist || []);
 
 async function isProtected(actor, guild) {
   if (!actor || actor.id === guild.client.user.id || allowlisted.has(actor.id)) return true;
+  if (db.prepare("SELECT 1 FROM trusted_users WHERE guild_id = ? AND user_id = ?").get(guild.id, actor.id)) return true;
 
   // Protect members who hold the configured administrator role.
   const adminRoleIds = config.antiNukeProtectedRoleIds || [];
@@ -113,6 +114,7 @@ async function sendAlert(guild, actor, action, count, reason) {
 
 async function quarantine(guild, actor, reason) {
   if (!actor || allowlisted.has(actor.id)) return false;
+  if (db.prepare("SELECT 1 FROM trusted_users WHERE guild_id = ? AND user_id = ?").get(guild.id, actor.id)) return false;
   const member = await guild.members.fetch(actor.id).catch(() => null);
   if (!member || member.id === guild.ownerId) return false;
 
