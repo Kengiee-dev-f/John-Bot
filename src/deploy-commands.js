@@ -4,6 +4,7 @@ const { unquarantineCommand } = require("./anti-nuke");
 const { cleanCommand } = require("./clean");
 const { moderationCommands } = require("./moderation");
 const { startupCommands } = require("./startup-sessions");
+const { reactionRoleCommands } = require("./reaction-roles");
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -21,6 +22,7 @@ const commands = [
   cleanCommand,
   ...moderationCommands,
   ...startupCommands,
+  ...reactionRoleCommands,
 ];
 
 new REST({ version: "10" })
