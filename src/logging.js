@@ -93,12 +93,24 @@ async function sendEmbed(guild, channelId, embed, files = []) {
   if (!channelId) return;
   const channel = await guild.channels.fetch(channelId).catch(() => null);
   if (!channel?.isTextBased() || !channel.send) return;
-  const button = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("loglang:PENDING").setLabel("Request Other Language").setStyle(ButtonStyle.Secondary)
-  );
-  const sent = await channel.send({ embeds: [embed], files, components: [button], allowedMentions: { parse: [] } }).catch(error => {
+  const sent = await channel.send({
+    embeds: [embed],
+    files,
+    components: [new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("loglang:PENDING").setLabel("Request Other Language").setStyle(ButtonStyle.Secondary)
+    )],
+    allowedMentions: { parse: [] },
+  }).catch(error => {
     console.error("Logging delivery failed:", error);
+    return null;
   });
+  if (!sent) return;
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("loglang:" + sent.id).setLabel("Request Other Language").setStyle(ButtonStyle.Secondary)
+  );
+  await sent.edit({ components: [row] }).catch(error => console.error("Could not attach translation button:", error));
+  db.prepare("INSERT OR REPLACE INTO log_translation_snapshots (message_id,guild_id,embed_json,created_at) VALUES (?,?,?,?)")
+    .run(sent.id, guild.id, JSON.stringify(embed.toJSON()), Date.now());
 }
 
 function baseEmbed(title, color) {
@@ -133,7 +145,7 @@ async function logMessageUpdate(oldMessage, newMessage) {
       { name: "Technical Log · Event", value: "MESSAGE_UPDATE", inline: true },
       { name: "Technical Log · User ID", value: after.author?.id || "Unknown", inline: true },
       { name: "Technical Log · Message ID", value: after.id || "Unknown", inline: true },
-      { name: "User", value: after.author ? "<@" + after.author.id + ">" : "Nieznany", inline: true },
+      { name: "User", value: after.author ? "<@" + after.author.id + ">" : "Unknown", inline: true },
       { name: "Channel", value: "<#" + after.channelId + ">", inline: true },
       { name: "Content Before Edit", value: clip(before.content) },
       { name: "Content After Edit", value: clip(after.content) },
@@ -147,7 +159,7 @@ async function logMessageDelete(message) {
   if (resolved.partial) resolved = await resolved.fetch().catch(() => resolved);
   await new Promise(resolve => setTimeout(resolve, 1200));
   const executor = await findMessageDeleteExecutor(message.guild, resolved);
-  const authorText = resolved.author ? "<@" + resolved.author.id + ">" : "nieznanego autora";
+  const authorText = resolved.author ? "<@" + resolved.author.id + ">" : "unknown author";
   const deletedBy = executor ? "<@" + executor.id + ">" : "Could not determine (the author may have deleted it)";
   const embed = baseEmbed("🗑️ Message Deleted", COLORS.message)
     .setDescription("**What happened?** The message from " + authorText + " was deleted.")
@@ -165,23 +177,23 @@ async function logMessageDelete(message) {
 
 const CHANGE_LABELS = {
   name: "Name",
-  color: "Kolor",
+  color: "Color",
   hoist: "Display Separately",
   mentionable: "Mentionable",
-  permissions: "Uprawnienia",
-  position: "Pozycja",
-  topic: "Temat",
-  nsfw: "Oznaczenie NSFW",
+  permissions: "Permissions",
+  position: "Position",
+  topic: "Topic",
+  nsfw: "NSFW",
   bitrate: "Bitrate",
   user_limit: "User Limit",
   rate_limit_per_user: "Slowmode",
-  parent_id: "Kategoria",
-  icon: "Ikona",
-  nick: "Pseudonim",
-  mute: "Wyciszenie",
+  parent_id: "Category",
+  icon: "Icon",
+  nick: "Nickname",
+  mute: "Muted",
   deaf: "Deafened",
-  allow: "Dozwolone uprawnienia",
-  deny: "Zablokowane uprawnienia",
+  allow: "Allowed Permissions",
+  deny: "Denied Permissions",
 };
 
 function colorHex(value) {
@@ -204,7 +216,7 @@ function readableValue(key, value) {
 function buildHumanSummary(actionName, changes) {
   if (!changes?.length) {
     const descriptions = {
-      GuildUpdate: "Zmieniono ustawienia serwera.",
+      GuildUpdate: "Server settings were updated.",
       ChannelCreate: "A new channel was created.",
       ChannelDelete: "A channel was deleted.",
       RoleCreate: "A new role was created.",
@@ -212,9 +224,9 @@ function buildHumanSummary(actionName, changes) {
       MemberKick: "A member was kicked from the server.",
       MemberBanAdd: "A member was banned.",
       MemberBanRemove: "A member was unbanned.",
-      WebhookCreate: "Utworzono webhook.",
+      WebhookCreate: "A webhook was created.",
       WebhookDelete: "A webhook was deleted.",
-      InviteCreate: "Utworzono zaproszenie.",
+      InviteCreate: "An invite was created.",
       InviteDelete: "An invite was deleted.",
     };
     return descriptions[actionName] || "Action performed: " + actionName + ".";
@@ -269,7 +281,7 @@ function createColorPreview(changes) {
     ctx.strokeRect(x + 8, 63, 304, 109);
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "bold 20px Arial";
-    ctx.fillText(hex || "BRAK / NIEUSTAWIONY", x, 215);
+    ctx.fillText(hex || "NOT SET", x, 215);
   }
 
   swatch(35, "BEFORE", oldHex);
