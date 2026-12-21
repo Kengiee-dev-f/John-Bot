@@ -1,9 +1,79 @@
-const { AuditLogEvent, AttachmentBuilder, EmbedBuilder, Events } = require("discord.js");
+const { AuditLogEvent, AttachmentBuilder, EmbedBuilder, Events, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
+const db = require("./database");
 const { createCanvas } = require("@napi-rs/canvas");
 const config = require("./config");
 
 const COLORS = { message: 0x5865F2, server: 0x2B2D31, member: 0xFEE75C };
 const MAX_FIELD = 1024;
+db.exec(`
+  CREATE TABLE IF NOT EXISTS log_translation_snapshots (
+    message_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, embed_json TEXT NOT NULL, created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS log_translation_requests (
+    message_id TEXT NOT NULL, user_id TEXT NOT NULL, language TEXT NOT NULL, created_at INTEGER NOT NULL,
+    PRIMARY KEY (message_id, user_id)
+  );
+`);
+const LANGUAGES = [
+  ["pl","Polski"],["de","Deutsch"],["fr","Français"],["uk","Українська"],["ru","Русский"],
+  ["zh-CN","中文"],["es","Español"],["pt","Português"],["it","Italiano"],["ja","日本語"],["ko","한국어"],["nl","Nederlands"]
+];
+const WORDS = {
+  pl: {"Server log":"Log serwera","Message log":"Log wiadomości","Message edited":"Edytowano wiadomość","Message deleted":"Usunięto wiadomość","What happened?":"Co się stało?","Who performed it?":"Kto wykonał?","Target":"Obiekt","Technical Log · Event":"Log techniczny · Zdarzenie","Technical Log · Executor ID":"Log techniczny · ID wykonawcy","Technical Log · Target ID":"Log techniczny · ID obiektu","Technical Log · Raw JSON":"Log techniczny · Surowy JSON","Reason":"Powód","Channel":"Kanał","User":"Użytkownik","Before":"Przed","After":"Po","No reason provided.":"Nie podano powodu.","Unknown executor":"Nieznany wykonawca","Request Other Language":"Poproś o inny język"},
+  de: {"Server log":"Serverprotokoll","Message log":"Nachrichtenprotokoll","Message edited":"Nachricht bearbeitet","Message deleted":"Nachricht gelöscht","What happened?":"Was ist passiert?","Who performed it?":"Wer hat es ausgeführt?","Target":"Ziel","Technical Log · Event":"Technisches Protokoll · Ereignis","Technical Log · Executor ID":"Technisches Protokoll · Ausführer-ID","Technical Log · Target ID":"Technisches Protokoll · Ziel-ID","Technical Log · Raw JSON":"Technisches Protokoll · Rohes JSON","Reason":"Grund","Channel":"Kanal","User":"Benutzer","Before":"Vorher","After":"Nachher","No reason provided.":"Kein Grund angegeben.","Unknown executor":"Unbekannter Ausführer","Request Other Language":"Andere Sprache anfordern"},
+  fr: {"Server log":"Journal du serveur","Message log":"Journal des messages","Message edited":"Message modifié","Message deleted":"Message supprimé","What happened?":"Que s’est-il passé ?","Who performed it?":"Qui a effectué l’action ?","Target":"Cible","Technical Log · Event":"Journal technique · Événement","Technical Log · Executor ID":"Journal technique · ID de l’auteur","Technical Log · Target ID":"Journal technique · ID de la cible","Technical Log · Raw JSON":"Journal technique · JSON brut","Reason":"Motif","Channel":"Salon","User":"Utilisateur","Before":"Avant","After":"Après","No reason provided.":"Aucun motif fourni.","Unknown executor":"Auteur inconnu","Request Other Language":"Demander une autre langue"},
+  uk: {"Server log":"Журнал сервера","Message log":"Журнал повідомлень","Message edited":"Повідомлення відредаговано","Message deleted":"Повідомлення видалено","What happened?":"Що сталося?","Who performed it?":"Хто виконав дію?","Target":"Об’єкт","Technical Log · Event":"Технічний журнал · Подія","Technical Log · Executor ID":"Технічний журнал · ID виконавця","Technical Log · Target ID":"Технічний журнал · ID об’єкта","Technical Log · Raw JSON":"Технічний журнал · Необроблений JSON","Reason":"Причина","Channel":"Канал","User":"Користувач","Before":"До","After":"Після","No reason provided.":"Причину не вказано.","Unknown executor":"Невідомий виконавець","Request Other Language":"Запросити іншу мову"},
+  ru: {"Server log":"Журнал сервера","Message log":"Журнал сообщений","Message edited":"Сообщение изменено","Message deleted":"Сообщение удалено","What happened?":"Что произошло?","Who performed it?":"Кто выполнил действие?","Target":"Объект","Technical Log · Event":"Технический журнал · Событие","Technical Log · Executor ID":"Технический журнал · ID исполнителя","Technical Log · Target ID":"Технический журнал · ID объекта","Technical Log · Raw JSON":"Технический журнал · Исходный JSON","Reason":"Причина","Channel":"Канал","User":"Пользователь","Before":"До","After":"После","No reason provided.":"Причина не указана.","Unknown executor":"Неизвестный исполнитель","Request Other Language":"Запросить другой язык"},
+  "zh-CN": {"Server log":"服务器日志","Message log":"消息日志","Message edited":"消息已编辑","Message deleted":"消息已删除","What happened?":"发生了什么？","Who performed it?":"执行者","Target":"目标","Technical Log · Event":"技术日志 · 事件","Technical Log · Executor ID":"技术日志 · 执行者 ID","Technical Log · Target ID":"技术日志 · 目标 ID","Technical Log · Raw JSON":"技术日志 · 原始 JSON","Reason":"原因","Channel":"频道","User":"用户","Before":"之前","After":"之后","No reason provided.":"未提供原因。","Unknown executor":"未知执行者","Request Other Language":"请求其他语言"},
+  es: {"Server log":"Registro del servidor","Message log":"Registro de mensajes","Message edited":"Mensaje editado","Message deleted":"Mensaje eliminado","What happened?":"¿Qué ha pasado?","Who performed it?":"¿Quién realizó la acción?","Target":"Objetivo","Technical Log · Event":"Registro técnico · Evento","Technical Log · Executor ID":"Registro técnico · ID del autor","Technical Log · Target ID":"Registro técnico · ID del objetivo","Technical Log · Raw JSON":"Registro técnico · JSON sin procesar","Reason":"Motivo","Channel":"Canal","User":"Usuario","Before":"Antes","After":"Después","No reason provided.":"No se indicó ningún motivo.","Unknown executor":"Autor desconocido","Request Other Language":"Solicitar otro idioma"},
+  pt: {"Server log":"Registo do servidor","Message log":"Registo de mensagens","Message edited":"Mensagem editada","Message deleted":"Mensagem eliminada","What happened?":"O que aconteceu?","Who performed it?":"Quem realizou a ação?","Target":"Alvo","Technical Log · Event":"Registo técnico · Evento","Technical Log · Executor ID":"Registo técnico · ID do autor","Technical Log · Target ID":"Registo técnico · ID do alvo","Technical Log · Raw JSON":"Registo técnico · JSON bruto","Reason":"Motivo","Channel":"Canal","User":"Utilizador","Before":"Antes","After":"Depois","No reason provided.":"Nenhum motivo indicado.","Unknown executor":"Autor desconhecido","Request Other Language":"Pedir outro idioma"},
+  it: {"Server log":"Registro del server","Message log":"Registro dei messaggi","Message edited":"Messaggio modificato","Message deleted":"Messaggio eliminato","What happened?":"Che cosa è successo?","Who performed it?":"Chi ha eseguito l’azione?","Target":"Obiettivo","Technical Log · Event":"Registro tecnico · Evento","Technical Log · Executor ID":"Registro tecnico · ID esecutore","Technical Log · Target ID":"Registro tecnico · ID obiettivo","Technical Log · Raw JSON":"Registro tecnico · JSON grezzo","Reason":"Motivo","Channel":"Canale","User":"Utente","Before":"Prima","After":"Dopo","No reason provided.":"Nessun motivo indicato.","Unknown executor":"Esecutore sconosciuto","Request Other Language":"Richiedi un’altra lingua"},
+  ja: {"Server log":"サーバーログ","Message log":"メッセージログ","Message edited":"メッセージを編集しました","Message deleted":"メッセージを削除しました","What happened?":"何が起きましたか？","Who performed it?":"実行者","Target":"対象","Technical Log · Event":"技術ログ · イベント","Technical Log · Executor ID":"技術ログ · 実行者 ID","Technical Log · Target ID":"技術ログ · 対象 ID","Technical Log · Raw JSON":"技術ログ · 生の JSON","Reason":"理由","Channel":"チャンネル","User":"ユーザー","Before":"変更前","After":"変更後","No reason provided.":"理由は指定されていません。","Unknown executor":"不明な実行者","Request Other Language":"他の言語をリクエスト"},
+  ko: {"Server log":"서버 로그","Message log":"메시지 로그","Message edited":"메시지 수정됨","Message deleted":"메시지 삭제됨","What happened?":"무슨 일이 있었나요?","Who performed it?":"실행한 사람","Target":"대상","Technical Log · Event":"기술 로그 · 이벤트","Technical Log · Executor ID":"기술 로그 · 실행자 ID","Technical Log · Target ID":"기술 로그 · 대상 ID","Technical Log · Raw JSON":"기술 로그 · 원시 JSON","Reason":"사유","Channel":"채널","User":"사용자","Before":"이전","After":"이후","No reason provided.":"사유가 제공되지 않았습니다.","Unknown executor":"알 수 없는 실행자","Request Other Language":"다른 언어 요청"},
+  nl: {"Server log":"Serverlogboek","Message log":"Berichtenlogboek","Message edited":"Bericht bewerkt","Message deleted":"Bericht verwijderd","What happened?":"Wat is er gebeurd?","Who performed it?":"Wie heeft dit uitgevoerd?","Target":"Doel","Technical Log · Event":"Technisch logboek · Gebeurtenis","Technical Log · Executor ID":"Technisch logboek · Uitvoerder-ID","Technical Log · Target ID":"Technisch logboek · Doel-ID","Technical Log · Raw JSON":"Technisch logboek · Ruwe JSON","Reason":"Reden","Channel":"Kanaal","User":"Gebruiker","Before":"Voor","After":"Na","No reason provided.":"Geen reden opgegeven.","Unknown executor":"Onbekende uitvoerder","Request Other Language":"Andere taal aanvragen"}
+};
+function localize(value, language) {
+  let result = String(value ?? "");
+  const dictionary = WORDS[language] || {};
+  for (const [english, translated] of Object.entries(dictionary)) result = result.split(english).join(translated);
+  return result;
+}
+async function handleLogTranslationInteraction(interaction) {
+  if (interaction.isButton() && interaction.customId.startsWith("loglang:")) {
+    const messageId = interaction.customId.slice("loglang:".length);
+    const exists = db.prepare("SELECT 1 FROM log_translation_snapshots WHERE message_id = ?").get(messageId);
+    if (!exists) { await interaction.reply({ content: "This log is no longer available for translation.", ephemeral: true }); return true; }
+    const menu = new StringSelectMenuBuilder().setCustomId("loglangselect:" + messageId).setPlaceholder("Choose a language").addOptions(
+      LANGUAGES.map(([value,label]) => ({label,value}))
+    );
+    await interaction.reply({ content: "Choose the language for this log. You can request one translation per log.", components: [new ActionRowBuilder().addComponents(menu)], ephemeral: true });
+    return true;
+  }
+  if (interaction.isStringSelectMenu() && interaction.customId.startsWith("loglangselect:")) {
+    const messageId = interaction.customId.slice("loglangselect:".length);
+    const language = interaction.values[0];
+    const prior = db.prepare("SELECT language FROM log_translation_requests WHERE message_id = ? AND user_id = ?").get(messageId, interaction.user.id);
+    if (prior) {
+      const previous = LANGUAGES.find(([code]) => code === prior.language)?.[1] || prior.language;
+      await interaction.update({ content: "You have already requested this log in **" + previous + "**. Each person can request one language per log.", components: [] });
+      return true;
+    }
+    const snapshot = db.prepare("SELECT embed_json FROM log_translation_snapshots WHERE message_id = ?").get(messageId);
+    if (!snapshot) { await interaction.update({ content: "This log is no longer available for translation.", components: [] }); return true; }
+    db.prepare("INSERT INTO log_translation_requests (message_id,user_id,language,created_at) VALUES (?,?,?,?)").run(messageId, interaction.user.id, language, Date.now());
+    const raw = JSON.parse(snapshot.embed_json);
+    const translated = new EmbedBuilder()
+      .setColor(raw.color ?? COLORS.server)
+      .setTitle(localize(raw.title, language))
+      .setDescription(localize(raw.description, language))
+      .setTimestamp(raw.timestamp ? new Date(raw.timestamp) : new Date());
+    for (const field of (raw.fields || [])) translated.addFields({ name: localize(field.name, language), value: localize(field.value, language), inline: Boolean(field.inline) });
+    if (raw.footer?.text) translated.setFooter({ text: localize(raw.footer.text, language) });
+    await interaction.update({ content: "Translated log · " + (LANGUAGES.find(([code]) => code === language)?.[1] || language), embeds: [translated], components: [] });
+    return true;
+  }
+  return false;
+}
 
 function clip(value, limit = MAX_FIELD) {
   const text = String(value ?? "");
@@ -23,7 +93,10 @@ async function sendEmbed(guild, channelId, embed, files = []) {
   if (!channelId) return;
   const channel = await guild.channels.fetch(channelId).catch(() => null);
   if (!channel?.isTextBased() || !channel.send) return;
-  await channel.send({ embeds: [embed], files, allowedMentions: { parse: [] } }).catch(error => {
+  const button = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("loglang:PENDING").setLabel("Request Other Language").setStyle(ButtonStyle.Secondary)
+  );
+  const sent = await channel.send({ embeds: [embed], files, components: [button], allowedMentions: { parse: [] } }).catch(error => {
     console.error("Logging delivery failed:", error);
   });
 }
@@ -245,4 +318,4 @@ function attachLogging(client) {
   console.log("Message and server logging loaded.");
 }
 
-module.exports = { attachLogging };
+module.exports = { attachLogging, handleLogTranslationInteraction };
