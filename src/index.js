@@ -9,7 +9,7 @@ const { handleStartupInteraction } = require("./startup-sessions");
 const { handleReactionRoles } = require("./reaction-roles");
 const { handleMilitaryRankCommand } = require("./military-ranks");
 const { attachWelcome, handleTestWelcomeCommand } = require("./welcome");
-const { attachLogging } = require("./logging");
+const { attachLogging, handleLogTranslationInteraction } = require("./logging");
 const { handleTrustedCommand } = require("./trusted");
 
 if (!config.token) {
@@ -36,7 +36,7 @@ attachLogging(client);
 
 client.on(Events.InteractionCreate, async interaction => {
   try {
-    if (await handleReactionRoles(interaction)) return;
+    if (await handleLogTranslationInteraction(interaction)) return;\n    if (await handleReactionRoles(interaction)) return;
     if (await handleAntiNukeInteraction(interaction)) return;
     if (await handleTrustedCommand(interaction)) return;
     if (await handleTestWelcomeCommand(interaction)) return;
