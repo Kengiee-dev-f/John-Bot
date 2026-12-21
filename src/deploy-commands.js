@@ -6,6 +6,7 @@ const { moderationCommands } = require("./moderation");
 const { startupCommands } = require("./startup-sessions");
 const { reactionRoleCommands } = require("./reaction-roles");
 const { militaryRankCommands } = require("./military-ranks");
+const { trustedCommand } = require("./trusted");
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -20,6 +21,7 @@ const commands = [
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .toJSON(),
   unquarantineCommand,
+  trustedCommand,
   cleanCommand,
   ...moderationCommands,
   ...startupCommands,
