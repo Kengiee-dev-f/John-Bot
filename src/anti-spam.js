@@ -1,5 +1,6 @@
 const crypto = require("node:crypto");
 const config = require("./config");
+const db = require("./database");
 
 const WINDOW_MS = 10_000;
 const CHANNEL_THRESHOLD = 10;
@@ -37,6 +38,7 @@ async function enforceKick(message, member, fingerprint, channelCount) {
 
 async function handleMessage(message) {
   if (!message.guild || !message.author || message.author.id === message.client.user.id) return;
+  if (db.prepare("SELECT 1 FROM trusted_users WHERE guild_id = ? AND user_id = ?").get(message.guild.id, message.author.id)) return;
   if (message.webhookId) return;
 
   const content = message.content?.trim();
