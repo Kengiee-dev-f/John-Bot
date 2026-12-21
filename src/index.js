@@ -3,6 +3,7 @@ const config = require("./config");
 const { handleInteraction } = require("./tickets");
 const { attachAntiNuke, handleAntiNukeInteraction } = require("./anti-nuke");
 const { attachAntiSpam } = require("./anti-spam");
+const { attachIdiotSandwichCounter } = require("./idiot-sandwich");
 const { handleCleanCommand } = require("./clean");
 const { handleModerationCommand } = require("./moderation");
 const { handleStartupInteraction } = require("./startup-sessions");
@@ -31,6 +32,7 @@ const client = new Client({
 client.once(Events.ClientReady, c => console.log(`John-Bot is online as ${c.user.tag}`));
 attachAntiNuke(client);
 attachAntiSpam(client);
+attachIdiotSandwichCounter(client);
 attachWelcome(client);
 attachLogging(client);
 
