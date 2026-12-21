@@ -10,6 +10,7 @@ const { handleReactionRoles } = require("./reaction-roles");
 const { handleMilitaryRankCommand } = require("./military-ranks");
 const { attachWelcome } = require("./welcome");
 const { attachLogging } = require("./logging");
+const { handleTrustedCommand } = require("./trusted");
 
 if (!config.token) {
   console.error("DISCORD_TOKEN is missing.");
@@ -37,6 +38,7 @@ client.on(Events.InteractionCreate, async interaction => {
   try {
     if (await handleReactionRoles(interaction)) return;
     if (await handleAntiNukeInteraction(interaction)) return;
+    if (await handleTrustedCommand(interaction)) return;
     if (await handleCleanCommand(interaction)) return;
     if (await handleModerationCommand(interaction)) return;
     if (await handleStartupInteraction(interaction)) return;
