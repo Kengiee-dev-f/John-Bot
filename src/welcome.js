@@ -1,9 +1,10 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const { AttachmentBuilder, EmbedBuilder } = require("discord.js");
+const { AttachmentBuilder, EmbedBuilder, SlashCommandBuilder } = require("discord.js");
 
 const WELCOME_CHANNEL_ID = "1583963125290504192";
+const OWNER_ID = "1191814686644117537";
 
-async function createWelcomeImage(member) {
+async function createWelcomeImage(member, isTest = false) {
   const width = 1200;
   const height = 420;
   const canvas = createCanvas(width, height);
@@ -32,7 +33,7 @@ async function createWelcomeImage(member) {
 
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 68px sans-serif";
-  const displayName = member.user.globalName || member.user.username;
+  const displayName = isTest ? "test" : (member.user.globalName || member.user.username);
   let name = displayName;
   while (ctx.measureText(name).width > 790 && name.length > 4) {
     name = name.slice(0, -2) + "…";
@@ -48,8 +49,6 @@ async function createWelcomeImage(member) {
   ctx.roundRect(90, 315, 310, 5, 3);
   ctx.fill();
 
-  const avatarUrl = member.user.displayAvatarURL({ extension: "png", size: 256 });
-  const avatar = await loadImage(avatarUrl);
   const avatarX = 900;
   const avatarY = 85;
   const avatarSize = 220;
@@ -62,11 +61,82 @@ async function createWelcomeImage(member) {
   ctx.beginPath();
   ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
   ctx.clip();
-  ctx.drawImage(avatar, avatarX, avatarY, avatarSize, avatarSize);
+
+  if (isTest) {
+    ctx.fillStyle = "#8b5cf6";
+    ctx.fillRect(avatarX, avatarY, avatarSize, avatarSize);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 132px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("T", avatarX + avatarSize / 2, avatarY + avatarSize / 2 + 5);
+    ctx.textAlign = "start";
+    ctx.textBaseline = "alphabetic";
+  } else {
+    const avatarUrl = member.user.displayAvatarURL({ extension: "png", size: 256 });
+    const avatar = await loadImage(avatarUrl);
+    ctx.drawImage(avatar, avatarX, avatarY, avatarSize, avatarSize);
+  }
   ctx.restore();
 
   return new AttachmentBuilder(canvas.toBuffer("image/png"), { name: "welcome.png" });
 }
+
+function createWelcomeEmbed(member, isTest = false) {
+  const embed = new EmbedBuilder()
+    .setColor(0x397bd6)
+    .setDescription(
+      isTest
+        ? "Welcome to the server, **test**! We're glad you're here. Have fun and enjoy your stay!\n\n" +
+          "**Before you begin:**\n" +
+          "1. Verify yourself in <#1583963249152630814>.\n" +
+          "2. Read the rules in <#1583963202612502609>.\n" +
+          "3. Need support? Visit <#1584266372588769443>."
+        : "Welcome to the server, <@" + member.id + ">! We're glad you're here. Have fun and enjoy your stay!\n\n" +
+          "**Before you begin:**\n" +
+          "1. Verify yourself in <#1583963249152630814>.\n" +
+          "2. Read the rules in <#1583963202612502609>.\n" +
+          "3. Need support? Visit <#1584266372588769443>."
+    )
+    .setImage("attachment://welcome.png")
+    .setFooter({ text: isTest ? "Welcome system test" : "Member #" + member.guild.memberCount });
+  return embed;
+}
+
+async function handleTestWelcomeCommand(interaction) {
+  if (!interaction.isChatInputCommand() || interaction.commandName !== "testwelcomer") return false;
+
+  if (interaction.user.id !== OWNER_ID) {
+    await interaction.reply({ content: "Only the bot owner can run the welcome test.", ephemeral: true });
+    return true;
+  }
+
+  await interaction.deferReply({ ephemeral: true });
+  try {
+    const channel = await interaction.guild.channels.fetch(WELCOME_CHANNEL_ID).catch(() => null);
+    if (!channel || !channel.isTextBased() || !channel.send) {
+      await interaction.editReply("The welcome channel is missing or is not text-based.");
+      return true;
+    }
+
+    const image = await createWelcomeImage(null, true);
+    await channel.send({
+      embeds: [createWelcomeEmbed(null, true)],
+      files: [image],
+      allowedMentions: { parse: [] },
+    });
+    await interaction.editReply("Test welcome message sent to <#" + WELCOME_CHANNEL_ID + ">.");
+  } catch (error) {
+    console.error("Welcome test failed:", error);
+    await interaction.editReply("Could not send the welcome test. Check the bot logs.");
+  }
+  return true;
+}
+
+const testWelcomeCommand = new SlashCommandBuilder()
+  .setName("testwelcomer")
+  .setDescription("Send a test message using the real welcome system.")
+  .toJSON();
 
 function attachWelcome(client) {
   client.on("guildMemberAdd", async member => {
@@ -80,20 +150,8 @@ function attachWelcome(client) {
       }
 
       const image = await createWelcomeImage(member);
-      const embed = new EmbedBuilder()
-        .setColor(0x397bd6)
-        .setDescription(
-          "Welcome to the server, <@" + member.id + ">! We're glad you're here. Have fun and enjoy your stay!\n\n" +
-          "**Before you begin:**\n" +
-          "1. Verify yourself in <#1583963249152630814>.\n" +
-          "2. Read the rules in <#1583963202612502609>.\n" +
-          "3. Need support? Visit <#1584266372588769443>."
-        )
-        .setImage("attachment://welcome.png")
-        .setFooter({ text: "Member #" + member.guild.memberCount });
-
       await channel.send({
-        embeds: [embed],
+        embeds: [createWelcomeEmbed(member)],
         files: [image],
         allowedMentions: { users: [member.id] },
       });
@@ -103,4 +161,4 @@ function attachWelcome(client) {
   });
 }
 
-module.exports = { attachWelcome };
+module.exports = { attachWelcome, handleTestWelcomeCommand, testWelcomeCommand };
