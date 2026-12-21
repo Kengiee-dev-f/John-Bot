@@ -19,7 +19,7 @@ const LANGUAGES = [
   ["zh-CN","中文"],["es","Español"],["pt","Português"],["it","Italiano"],["ja","日本語"],["ko","한국어"],["nl","Nederlands"]
 ];
 const WORDS = {
-  pl: {"Server log":"Log serwera","Message log":"Log wiadomości","Message edited":"Edytowano wiadomość","Message deleted":"Usunięto wiadomość","What happened?":"Co się stało?","Who performed it?":"Kto wykonał?","Target":"Obiekt","Technical Log · Event":"Log techniczny · Zdarzenie","Technical Log · Executor ID":"Log techniczny · ID wykonawcy","Technical Log · Target ID":"Log techniczny · ID obiektu","Technical Log · Raw JSON":"Log techniczny · Surowy JSON","Reason":"Powód","Channel":"Kanał","User":"Użytkownik","Before":"Przed","After":"Po","No reason provided.":"Nie podano powodu.","Unknown executor":"Nieznany wykonawca","Request Other Language":"Poproś o inny język"},
+  pl: {"Server log":"Log serwera","Message log":"Log wiadomości","Message edited":"Edytowano wiadomość","Message deleted":"Usunięto wiadomość","What happened?":"Co się stało?","Who performed it?":"Kto wykonał?","Target":"Obiekt","Technical Log · Event":"Log techniczny · Zdarzenie","Technical Log · Executor ID":"Log techniczny · ID wykonawcy","Technical Log · Target ID":"Log techniczny · ID obiektu","Technical Log · Raw JSON":"Log techniczny · Surowy JSON","Reason":"Powód","Channel":"Kanał","User":"Użytkownik","Before":"Przed","After":"Po","No reason provided.":"No reason provided.","Unknown executor":"Unknown executor","Request Other Language":"Poproś o inny język"},
   de: {"Server log":"Serverprotokoll","Message log":"Nachrichtenprotokoll","Message edited":"Nachricht bearbeitet","Message deleted":"Nachricht gelöscht","What happened?":"Was ist passiert?","Who performed it?":"Wer hat es ausgeführt?","Target":"Ziel","Technical Log · Event":"Technisches Protokoll · Ereignis","Technical Log · Executor ID":"Technisches Protokoll · Ausführer-ID","Technical Log · Target ID":"Technisches Protokoll · Ziel-ID","Technical Log · Raw JSON":"Technisches Protokoll · Rohes JSON","Reason":"Grund","Channel":"Kanal","User":"Benutzer","Before":"Vorher","After":"Nachher","No reason provided.":"Kein Grund angegeben.","Unknown executor":"Unbekannter Ausführer","Request Other Language":"Andere Sprache anfordern"},
   fr: {"Server log":"Journal du serveur","Message log":"Journal des messages","Message edited":"Message modifié","Message deleted":"Message supprimé","What happened?":"Que s’est-il passé ?","Who performed it?":"Qui a effectué l’action ?","Target":"Cible","Technical Log · Event":"Journal technique · Événement","Technical Log · Executor ID":"Journal technique · ID de l’auteur","Technical Log · Target ID":"Journal technique · ID de la cible","Technical Log · Raw JSON":"Journal technique · JSON brut","Reason":"Motif","Channel":"Salon","User":"Utilisateur","Before":"Avant","After":"Après","No reason provided.":"Aucun motif fourni.","Unknown executor":"Auteur inconnu","Request Other Language":"Demander une autre langue"},
   uk: {"Server log":"Журнал сервера","Message log":"Журнал повідомлень","Message edited":"Повідомлення відредаговано","Message deleted":"Повідомлення видалено","What happened?":"Що сталося?","Who performed it?":"Хто виконав дію?","Target":"Об’єкт","Technical Log · Event":"Технічний журнал · Подія","Technical Log · Executor ID":"Технічний журнал · ID виконавця","Technical Log · Target ID":"Технічний журнал · ID об’єкта","Technical Log · Raw JSON":"Технічний журнал · Необроблений JSON","Reason":"Причина","Channel":"Канал","User":"Користувач","Before":"До","After":"Після","No reason provided.":"Причину не вказано.","Unknown executor":"Невідомий виконавець","Request Other Language":"Запросити іншу мову"},
@@ -127,16 +127,16 @@ async function logMessageUpdate(oldMessage, newMessage) {
   if (after.partial) after = await after.fetch().catch(() => after);
   if (before.content === after.content) return;
 
-  const embed = baseEmbed("✏️ Edycja wiadomości", COLORS.message)
-    .setDescription("**Co się stało?** Autor edytował swoją wiadomość.")
+  const embed = baseEmbed("✏️ Message Edited", COLORS.message)
+    .setDescription("**What happened?** The message author edited their message.")
     .addFields(
       { name: "Technical Log · Event", value: "MESSAGE_UPDATE", inline: true },
       { name: "Technical Log · User ID", value: after.author?.id || "Unknown", inline: true },
       { name: "Technical Log · Message ID", value: after.id || "Unknown", inline: true },
-      { name: "Użytkownik", value: after.author ? "<@" + after.author.id + ">" : "Nieznany", inline: true },
-      { name: "Kanał", value: "<#" + after.channelId + ">", inline: true },
-      { name: "Treść przed zmianą", value: clip(before.content) },
-      { name: "Treść po zmianie", value: clip(after.content) },
+      { name: "User", value: after.author ? "<@" + after.author.id + ">" : "Nieznany", inline: true },
+      { name: "Channel", value: "<#" + after.channelId + ">", inline: true },
+      { name: "Content Before Edit", value: clip(before.content) },
+      { name: "Content After Edit", value: clip(after.content) },
     );
   await sendEmbed(after.guild, config.messageLogChannelId, embed);
 }
@@ -148,23 +148,23 @@ async function logMessageDelete(message) {
   await new Promise(resolve => setTimeout(resolve, 1200));
   const executor = await findMessageDeleteExecutor(message.guild, resolved);
   const authorText = resolved.author ? "<@" + resolved.author.id + ">" : "nieznanego autora";
-  const deletedBy = executor ? "<@" + executor.id + ">" : "Nie udało się ustalić (możliwe, że autor usunął sam)";
-  const embed = baseEmbed("🗑️ Usunięcie wiadomości", COLORS.message)
-    .setDescription("**Co się stało?** Wiadomość użytkownika " + authorText + " została usunięta.")
+  const deletedBy = executor ? "<@" + executor.id + ">" : "Could not determine (the author may have deleted it)";
+  const embed = baseEmbed("🗑️ Message Deleted", COLORS.message)
+    .setDescription("**What happened?** The message from " + authorText + " was deleted.")
     .addFields(
       { name: "Technical Log · Event", value: "MESSAGE_DELETE", inline: true },
       { name: "Technical Log · Executor ID", value: executor?.id || "Unknown", inline: true },
       { name: "Technical Log · Message ID", value: resolved.id || "Unknown", inline: true },
-      { name: "Usunął", value: deletedBy, inline: true },
-      { name: "Autor wiadomości", value: authorText, inline: true },
-      { name: "Kanał", value: "<#" + resolved.channelId + ">", inline: true },
-      { name: "Treść przed usunięciem", value: clip(resolved.content || (resolved.attachments?.size ? "[Załącznik lub embed; treść niedostępna]" : "[Treść niedostępna]")) },
+      { name: "Deleted By", value: deletedBy, inline: true },
+      { name: "Message Author", value: authorText, inline: true },
+      { name: "Channel", value: "<#" + resolved.channelId + ">", inline: true },
+      { name: "Message Content", value: clip(resolved.content || (resolved.attachments?.size ? "[Attachment or embed; content unavailable]" : "[Content unavailable]")) },
     );
   await sendEmbed(message.guild, config.messageLogChannelId, embed);
 }
 
 const CHANGE_LABELS = {
-  name: "Nazwa",
+  name: "Name",
   color: "Kolor",
   hoist: "Wyświetlanie osobno na liście",
   mentionable: "Możliwość oznaczania",
@@ -195,9 +195,9 @@ function colorHex(value) {
 }
 
 function readableValue(key, value) {
-  if (value === undefined || value === null) return "brak";
+  if (value === undefined || value === null) return "none";
   if (key === "color") return colorHex(value) || String(value);
-  if (typeof value === "boolean") return value ? "Tak" : "Nie";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
   return clip(typeof value === "object" ? safeJson(value) : value, 350);
 }
 
@@ -220,7 +220,7 @@ function buildHumanSummary(actionName, changes) {
     return descriptions[actionName] || "Wykonano działanie: " + actionName + ".";
   }
   return changes.slice(0, 8).map(change => {
-    const key = String(change.key || "zmiana");
+    const key = String(change.key || "change");
     const label = CHANGE_LABELS[key] || key.replaceAll("_", " ");
     return "• **" + label + ":** " + readableValue(key, change.old) + " → " + readableValue(key, change.new);
   }).join("\n");
@@ -283,23 +283,23 @@ async function logAuditEntry(entry, guild) {
   const channelId = memberRoleUpdate ? config.memberRoleLogChannelId : config.serverLogChannelId;
   const actionName = Object.entries(AuditLogEvent).find(([, value]) => value === entry.action)?.[0] || "AuditAction_" + entry.action;
   const target = entry.target;
-  const targetName = target?.tag || target?.name || target?.username || "Nieznany obiekt";
+  const targetName = target?.tag || target?.name || target?.username || "Unknown target";
   const changes = entry.changes || [];
   const preview = createColorPreview(changes);
   const embed = baseEmbed(memberRoleUpdate ? "👤 Zmiana ról użytkownika" : "🛠️ " + actionName, memberRoleUpdate ? COLORS.member : COLORS.server)
     .setDescription(
-      "**Co się stało?**\n" + buildHumanSummary(actionName, changes) +
-      "\n\n**Kto wykonał?** " + (entry.executor ? "<@" + entry.executor.id + ">" : "Nieznany wykonawca") +
-      "\n**Czego dotyczy?** " + targetName
+      "**What happened?**\n" + buildHumanSummary(actionName, changes) +
+      "\n\n**Who performed it?** " + (entry.executor ? "<@" + entry.executor.id + ">" : "Unknown executor") +
+      "\n**Target:** " + targetName
     )
     .addFields(
       { name: "Technical Log · Event", value: actionName, inline: true },
       { name: "Technical Log · Executor ID", value: entry.executor?.id || "Unknown", inline: true },
       { name: "Technical Log · Target ID", value: target?.id || entry.targetId || "Unknown", inline: true },
       { name: "Technical Log · Raw JSON", value: buildTechnicalLog(entry, actionName) },
-      { name: "Powód", value: clip(entry.reason || "Nie podano powodu.", 500) },
+      { name: "Reason", value: clip(entry.reason || "No reason provided.", 500) },
     );
-  if (entry.extra?.channel?.id) embed.addFields({ name: "Kanał", value: "<#" + entry.extra.channel.id + ">", inline: true });
+  if (entry.extra?.channel?.id) embed.addFields({ name: "Channel", value: "<#" + entry.extra.channel.id + ">", inline: true });
   const files = preview ? [preview] : [];
   if (preview) embed.setImage("attachment://role-color-preview.png");
   await sendEmbed(guild, channelId, embed, files);
