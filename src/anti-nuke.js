@@ -116,17 +116,18 @@ async function quarantine(guild, actor, reason) {
   const member = await guild.members.fetch(actor.id).catch(() => null);
   if (!member || member.id === guild.ownerId) return false;
 
-  if (!config.antiNukeQuarantineRoleId) {
-    console.error("Anti-Nuke: set ANTI_NUKE_QUARANTINE_ROLE_ID in FadeHost.");
+  const quarantineRoleIds = config.antiNukeQuarantineRoleIds || [];
+  if (!quarantineRoleIds.length) {
+    console.error("Anti-Nuke: no quarantine role IDs are configured.");
     return false;
   }
-  const quarantineRole = await guild.roles.fetch(config.antiNukeQuarantineRoleId).catch(() => null);
-  if (!quarantineRole) {
-    console.error("Anti-Nuke: ANTI_NUKE_QUARANTINE_ROLE_ID is missing or invalid.");
+  const quarantineRoles = await Promise.all(quarantineRoleIds.map(id => guild.roles.fetch(id).catch(() => null)));
+  if (quarantineRoles.some(role => !role)) {
+    console.error("Anti-Nuke: one or more quarantine roles are missing or invalid.");
     return false;
   }
-  if (quarantineRole.position >= guild.members.me.roles.highest.position) {
-    console.error("Anti-Nuke: quarantine role must be below the bot's highest role.");
+  if (quarantineRoles.some(role => role.position >= guild.members.me.roles.highest.position)) {
+    console.error("Anti-Nuke: every quarantine role must be below the bot's highest role.");
     return false;
   }
 
@@ -134,7 +135,7 @@ async function quarantine(guild, actor, reason) {
   if (existing) return true;
 
   const originalRoles = member.roles.cache
-    .filter(role => role.id !== guild.id && !role.managed && role.id !== quarantineRole.id)
+    .filter(role => role.id !== guild.id && !role.managed && !quarantineRoleIds.includes(role.id))
     .map(role => role.id);
 
   try {
@@ -142,11 +143,11 @@ async function quarantine(guild, actor, reason) {
       const role = guild.roles.cache.get(id);
       return role && role.editable;
     });
-    if (removable.length) await member.roles.remove(removable, "Anti-Nuke quarantine");
-    await member.roles.add(quarantineRole, "Anti-Nuke quarantine");
     db.prepare(`INSERT OR REPLACE INTO anti_nuke_quarantines
       (guild_id, user_id, original_roles, reason, created_at) VALUES (?, ?, ?, ?, ?)`)
       .run(guild.id, member.id, JSON.stringify(originalRoles), reason, Date.now());
+    if (removable.length) await member.roles.remove(removable, "Anti-Nuke quarantine");
+    await member.roles.add(quarantineRoleIds, "Anti-Nuke quarantine");
     return true;
   } catch (error) {
     console.error("Anti-Nuke quarantine failed:", error);
@@ -191,8 +192,9 @@ async function handleAntiNukeInteraction(interaction) {
   }
 
   const member = await interaction.guild.members.fetch(target.id).catch(() => null);
-  const quarantineRole = await interaction.guild.roles.fetch(config.antiNukeQuarantineRoleId).catch(() => null);
-  if (!member || !quarantineRole) {
+  const quarantineRoleIds = config.antiNukeQuarantineRoleIds || [];
+  const quarantineRoles = await Promise.all(quarantineRoleIds.map(id => interaction.guild.roles.fetch(id).catch(() => null)));
+  if (!member || !quarantineRoleIds.length || quarantineRoles.some(role => !role)) {
     await interaction.reply({ content: "Could not find the member or quarantine role.", ephemeral: true });
     return true;
   }
@@ -202,7 +204,7 @@ async function handleAntiNukeInteraction(interaction) {
     return role && role.editable && !role.managed;
   });
   try {
-    await member.roles.remove(quarantineRole, "Anti-Nuke quarantine lifted");
+    await member.roles.remove(quarantineRoleIds, "Anti-Nuke quarantine lifted");
     if (roles.length) await member.roles.add(roles, "Anti-Nuke quarantine lifted");
     db.prepare("DELETE FROM anti_nuke_quarantines WHERE guild_id = ? AND user_id = ?")
       .run(interaction.guildId, target.id);
