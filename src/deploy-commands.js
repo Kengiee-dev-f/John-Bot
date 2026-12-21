@@ -5,6 +5,7 @@ const { cleanCommand } = require("./clean");
 const { moderationCommands } = require("./moderation");
 const { startupCommands } = require("./startup-sessions");
 const { reactionRoleCommands } = require("./reaction-roles");
+const { militaryRankCommands } = require("./military-ranks");
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -23,6 +24,7 @@ const commands = [
   ...moderationCommands,
   ...startupCommands,
   ...reactionRoleCommands,
+  ...militaryRankCommands,
 ];
 
 new REST({ version: "10" })
