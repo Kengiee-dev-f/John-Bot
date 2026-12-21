@@ -27,6 +27,12 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - `ANTI_NUKE_ALLOWLIST_IDS`: optional comma-separated trusted user IDs.
 - `ANTI_SPAM_INVITE_URL`: invitation sent by DM to human members kicked for cross-channel spam.
 
+## Logging system
+- Message edits and deletions are logged to `1583967440797180015`, including the message author, channel, timestamp, editor/deleter where Discord exposes that information, and old/new message content.
+- Server configuration audit events (channels, roles, server settings, invites, webhooks, emojis, stickers, threads, scheduled events, integrations and similar changes) are logged to `1583967409184968795`.
+- Member role additions and removals are logged separately to `1583967466621501490`.
+- The bot needs View Audit Log to identify moderators responsible for deletions and member role changes. Discord does not expose a reliable editor identity for message edits; the message author is shown as the editor because only its author can edit it.
+
 ## Welcome system
 - Automatically welcomes new human members in channel `1583963125290504192` (`arrivals`).
 - Sends a short welcome message with verification (`1583963249152630814`), rules (`1583963202612502609`) and support (`1584266372588769443`) channel links.
