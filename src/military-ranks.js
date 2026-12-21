@@ -88,8 +88,13 @@ function getExecutorCooldown(member) {
   const roleIds = member.roles.cache;
   if (NO_COOLDOWN_ROLE_IDS.some(id => roleIds.has(id))) return 0;
 
+  const rankRoleIds = new Set(RANKS.map(rank => rank.id));
   const durations = [...roleIds.keys()]
-    .map(id => COOLDOWN_BY_ROLE.get(id) ?? (AUTHORIZED_ROLE_IDS.includes(id) ? DEFAULT_COOLDOWN_MS : null))
+    .map(id => {
+      if (COOLDOWN_BY_ROLE.has(id)) return COOLDOWN_BY_ROLE.get(id);
+      if (AUTHORIZED_ROLE_IDS.includes(id) || rankRoleIds.has(id)) return DEFAULT_COOLDOWN_MS;
+      return null;
+    })
     .filter(duration => duration !== null);
 
   return durations.length ? Math.min(...durations) : DEFAULT_COOLDOWN_MS;
