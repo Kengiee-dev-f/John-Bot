@@ -36,7 +36,8 @@ attachLogging(client);
 
 client.on(Events.InteractionCreate, async interaction => {
   try {
-    if (await handleLogTranslationInteraction(interaction)) return;\n    if (await handleReactionRoles(interaction)) return;
+    if (await handleLogTranslationInteraction(interaction)) return;
+    if (await handleReactionRoles(interaction)) return;
     if (await handleAntiNukeInteraction(interaction)) return;
     if (await handleTrustedCommand(interaction)) return;
     if (await handleTestWelcomeCommand(interaction)) return;
