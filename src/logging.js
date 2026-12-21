@@ -166,20 +166,20 @@ async function logMessageDelete(message) {
 const CHANGE_LABELS = {
   name: "Name",
   color: "Kolor",
-  hoist: "Wyświetlanie osobno na liście",
-  mentionable: "Możliwość oznaczania",
+  hoist: "Display Separately",
+  mentionable: "Mentionable",
   permissions: "Uprawnienia",
   position: "Pozycja",
   topic: "Temat",
   nsfw: "Oznaczenie NSFW",
   bitrate: "Bitrate",
-  user_limit: "Limit użytkowników",
+  user_limit: "User Limit",
   rate_limit_per_user: "Slowmode",
   parent_id: "Kategoria",
   icon: "Ikona",
   nick: "Pseudonim",
   mute: "Wyciszenie",
-  deaf: "Ogłuszenie",
+  deaf: "Deafened",
   allow: "Dozwolone uprawnienia",
   deny: "Zablokowane uprawnienia",
 };
@@ -205,19 +205,19 @@ function buildHumanSummary(actionName, changes) {
   if (!changes?.length) {
     const descriptions = {
       GuildUpdate: "Zmieniono ustawienia serwera.",
-      ChannelCreate: "Utworzono nowy kanał.",
-      ChannelDelete: "Usunięto kanał.",
-      RoleCreate: "Utworzono nową rolę.",
-      RoleDelete: "Usunięto rolę.",
-      MemberKick: "Wyrzucono użytkownika z serwera.",
-      MemberBanAdd: "Zbanowano użytkownika.",
-      MemberBanRemove: "Zdjęto bana użytkownikowi.",
+      ChannelCreate: "A new channel was created.",
+      ChannelDelete: "A channel was deleted.",
+      RoleCreate: "A new role was created.",
+      RoleDelete: "A role was deleted.",
+      MemberKick: "A member was kicked from the server.",
+      MemberBanAdd: "A member was banned.",
+      MemberBanRemove: "A member was unbanned.",
       WebhookCreate: "Utworzono webhook.",
-      WebhookDelete: "Usunięto webhook.",
+      WebhookDelete: "A webhook was deleted.",
       InviteCreate: "Utworzono zaproszenie.",
-      InviteDelete: "Usunięto zaproszenie.",
+      InviteDelete: "An invite was deleted.",
     };
-    return descriptions[actionName] || "Wykonano działanie: " + actionName + ".";
+    return descriptions[actionName] || "Action performed: " + actionName + ".";
   }
   return changes.slice(0, 8).map(change => {
     const key = String(change.key || "change");
@@ -272,8 +272,8 @@ function createColorPreview(changes) {
     ctx.fillText(hex || "BRAK / NIEUSTAWIONY", x, 215);
   }
 
-  swatch(35, "PRZED ZMIANĄ", oldHex);
-  swatch(405, "PO ZMIANIE", newHex);
+  swatch(35, "BEFORE", oldHex);
+  swatch(405, "AFTER", newHex);
   return new AttachmentBuilder(canvas.toBuffer("image/png"), { name: "role-color-preview.png" });
 }
 
@@ -286,7 +286,7 @@ async function logAuditEntry(entry, guild) {
   const targetName = target?.tag || target?.name || target?.username || "Unknown target";
   const changes = entry.changes || [];
   const preview = createColorPreview(changes);
-  const embed = baseEmbed(memberRoleUpdate ? "👤 Zmiana ról użytkownika" : "🛠️ " + actionName, memberRoleUpdate ? COLORS.member : COLORS.server)
+  const embed = baseEmbed(memberRoleUpdate ? "👤 Member Role Update" : "🛠️ " + actionName, memberRoleUpdate ? COLORS.member : COLORS.server)
     .setDescription(
       "**What happened?**\n" + buildHumanSummary(actionName, changes) +
       "\n\n**Who performed it?** " + (entry.executor ? "<@" + entry.executor.id + ">" : "Unknown executor") +
