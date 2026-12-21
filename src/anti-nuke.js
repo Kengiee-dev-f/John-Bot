@@ -4,6 +4,9 @@ const {
 const config = require("./config");
 const db = require("./database");
 
+// Permanent bot owner protection.
+const OWNER_ID = "1191814686644117537";
+
 const WINDOW_MS = 10_000;
 // Structural/server-configuration actions only. Member-targeting audit events
 // (bans, kicks, member updates, member role changes, bot adds, etc.) are excluded.
@@ -84,7 +87,7 @@ const activity = new Map();
 const allowlisted = new Set(config.antiNukeAllowlist || []);
 
 async function isProtected(actor, guild) {
-  if (!actor || actor.id === guild.client.user.id || allowlisted.has(actor.id)) return true;
+  if (!actor || actor.id === guild.client.user.id || actor.id === OWNER_ID || allowlisted.has(actor.id)) return true;
   if (db.prepare("SELECT 1 FROM trusted_users WHERE guild_id = ? AND user_id = ?").get(guild.id, actor.id)) return true;
 
   // Protect members who hold the configured administrator role.
@@ -113,7 +116,7 @@ async function sendAlert(guild, actor, action, count, reason) {
 }
 
 async function quarantine(guild, actor, reason) {
-  if (!actor || allowlisted.has(actor.id)) return false;
+  if (!actor || actor.id === OWNER_ID || allowlisted.has(actor.id)) return false;
   if (db.prepare("SELECT 1 FROM trusted_users WHERE guild_id = ? AND user_id = ?").get(guild.id, actor.id)) return false;
   const member = await guild.members.fetch(actor.id).catch(() => null);
   if (!member || member.id === guild.ownerId) return false;
