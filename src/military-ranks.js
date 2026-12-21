@@ -34,21 +34,23 @@ const NO_COOLDOWN_ROLE_IDS = [
 ];
 
 const COOLDOWN_BY_ROLE = new Map([
-  ["1584219715889537185", 30 * 60 * 1000],
+  ["1584219715889537185", 60 * 60 * 1000],
   ["1584220158673813715", 60 * 60 * 1000],
-  ["1584220194866331759", 3 * 60 * 60 * 1000],
-  ["1584220231272894644", 5 * 60 * 60 * 1000],
-  ["1584220265565659308", 5 * 60 * 60 * 1000],
-  ["1584220289108025404", 5 * 60 * 60 * 1000],
-  ["1584220321211351173", 5 * 60 * 60 * 1000],
+  ["1584220194866331759", 60 * 60 * 1000],
+  ["1584220231272894644", 60 * 60 * 1000],
+  ["1584220265565659308", 60 * 60 * 1000],
+  ["1584220289108025404", 60 * 60 * 1000],
+  ["1584220321211351173", 60 * 60 * 1000],
+  ["1584218976030953502", 60 * 60 * 1000],
   ["1584218632093827102", 60 * 1000],
   ["1584218321971052666", 60 * 1000],
-  ["1584220412865290250", 24 * 60 * 60 * 1000],
-  ["1584220378387980348", 24 * 60 * 60 * 1000],
-  ["1584220349443346492", 24 * 60 * 60 * 1000],
+  ["1584220412865290250", 60 * 60 * 1000],
+  ["1584220378387980348", 60 * 60 * 1000],
+  ["1584220349443346492", 60 * 60 * 1000],
 ]);
 
-const DEFAULT_COOLDOWN_MS = 30 * 60 * 1000;
+const DEFAULT_COOLDOWN_MS = 60 * 60 * 1000;
+const PROMOTION_TARGET_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 
 const RANKS = [
   { name: "General", id: "1584219715889537185" },
@@ -77,6 +79,13 @@ const RANKS = [
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS military_rank_cooldowns (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, user_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS military_rank_promotion_cooldowns (
     guild_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
     expires_at INTEGER NOT NULL,
@@ -142,6 +151,22 @@ function reserveCooldown(guildId, userId, duration) {
   });
 
   return reserve();
+}
+
+function getPromotionCooldown(guildId, userId) {
+  return db.prepare(
+    "SELECT expires_at FROM military_rank_promotion_cooldowns WHERE guild_id = ? AND user_id = ?"
+  ).get(guildId, userId) || null;
+}
+
+function setPromotionCooldown(guildId, userId) {
+  const expiresAt = Date.now() + PROMOTION_TARGET_COOLDOWN_MS;
+  db.prepare(`
+    INSERT INTO military_rank_promotion_cooldowns (guild_id, user_id, expires_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(guild_id, user_id) DO UPDATE SET expires_at = excluded.expires_at
+  `).run(guildId, userId, expiresAt);
+  return expiresAt;
 }
 
 function clearCooldown(guildId, userId) {
@@ -251,6 +276,14 @@ async function handleMilitaryRankCommand(interaction) {
       if (heldRanks.length > 1) throw new Error("Multiple military rank roles; fix roles first.");
 
       const current = heldRanks[0];
+
+      if (direction === "up") {
+        const promotionCooldown = getPromotionCooldown(interaction.guildId, target.id);
+        if (promotionCooldown && promotionCooldown.expires_at > Date.now()) {
+          throw new Error(`This member cannot be promoted again for **${formatRemaining(promotionCooldown.expires_at - Date.now())}**.`);
+        }
+      }
+
       const nextIndex = direction === "up" ? current.index - 1 : current.index + 1;
       if (nextIndex < 0) throw new Error("Already has the highest rank: General.");
       if (nextIndex >= RANKS.length) throw new Error("Already has the lowest rank: Recruit.");
@@ -269,6 +302,10 @@ async function handleMilitaryRankCommand(interaction) {
       } catch (error) {
         await target.roles.remove(nextRole, "Rolling back incomplete military rank change").catch(() => {});
         throw new Error("Could not remove previous rank; change was rolled back.");
+      }
+
+      if (direction === "up") {
+        setPromotionCooldown(interaction.guildId, target.id);
       }
 
       successCount++;
