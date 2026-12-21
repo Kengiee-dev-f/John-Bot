@@ -1,6 +1,6 @@
 # John-Bot
 
-Discord community management bot with a support ticket system, Anti-Nuke and Anti-Spam protection.
+Discord community management bot with a support ticket system, Anti-Nuke, Anti-Spam and automatic welcome messages.
 
 ## Requirements
 - Node.js 22+
@@ -26,6 +26,12 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - `ANTI_NUKE_QUARANTINE_ROLE_ID`: role applied to detected attackers. Configure this role to deny access to sensitive channels and dangerous permissions.
 - `ANTI_NUKE_ALLOWLIST_IDS`: optional comma-separated trusted user IDs.
 - `ANTI_SPAM_INVITE_URL`: invitation sent by DM to human members kicked for cross-channel spam.
+
+## Welcome system
+- Automatically welcomes new human members in channel `1583963125290504192` (`arrivals`).
+- Sends a short welcome message with verification (`1583963249152630814`), rules (`1583963202612502609`) and support (`1584266372588769443`) channel links.
+- Generates a personalized PNG welcome image with the new member's display name and avatar using `@napi-rs/canvas`.
+- Requires View Channel, Send Messages, Embed Links and Attach Files permissions in the arrivals channel.
 
 ## Ticket features
 - `/panelset` publishes the support ticket panel.
