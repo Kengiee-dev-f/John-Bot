@@ -62,6 +62,7 @@ async function logMessageDelete(message) {
   if (!message.guild) return;
   let resolved = message;
   if (resolved.partial) resolved = await resolved.fetch().catch(() => resolved);
+  await new Promise(resolve => setTimeout(resolve, 1200));
   const executor = await findMessageDeleteExecutor(message.guild, resolved);
   const embed = baseEmbed("🗑️ Message Deleted", COLORS.message)
     .addFields(
