@@ -64,9 +64,9 @@ async function handleTrustedCommand(interaction) {
 
   if (action === "list") {
     const rows = db.prepare("SELECT user_id, added_by, created_at FROM trusted_users WHERE guild_id = ? ORDER BY created_at ASC").all(interaction.guildId);
-    const ownerLine = `👑 <@${OWNER_ID}> — `${OWNER_ID}` (Permanent Owner Protection)`;
+    const ownerLine = `👑 <@${OWNER_ID}> — ${OWNER_ID} (Permanent Owner Protection)`;
     if (!rows.length) {
-      await interaction.reply({ content: `**Trusted users (0):**\n${ownerLine}`, ephemeral: true, allowedMentions: { users: [] } });
+      await interaction.reply({ content: `**Trusted users (1):**\n${ownerLine}`, ephemeral: true, allowedMentions: { users: [] } });
       return true;
     }
     const lines = rows.slice(0, 40).map((row, index) => `${index + 1}. <@${row.user_id}> — \`${row.user_id}\``);
