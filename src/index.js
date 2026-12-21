@@ -5,6 +5,7 @@ const { attachAntiNuke, handleAntiNukeInteraction } = require("./anti-nuke");
 const { attachAntiSpam } = require("./anti-spam");
 const { handleCleanCommand } = require("./clean");
 const { handleModerationCommand } = require("./moderation");
+const { handleStartupInteraction } = require("./startup-sessions");
 
 if (!config.token) {
   console.error("DISCORD_TOKEN is missing.");
@@ -31,6 +32,7 @@ client.on(Events.InteractionCreate, async interaction => {
     if (await handleAntiNukeInteraction(interaction)) return;
     if (await handleCleanCommand(interaction)) return;
     if (await handleModerationCommand(interaction)) return;
+    if (await handleStartupInteraction(interaction)) return;
     await handleInteraction(interaction);
   } catch (error) {
     console.error("Interaction error:", error);
