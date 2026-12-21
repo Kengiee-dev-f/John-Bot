@@ -6,6 +6,7 @@ const { attachAntiSpam } = require("./anti-spam");
 const { handleCleanCommand } = require("./clean");
 const { handleModerationCommand } = require("./moderation");
 const { handleStartupInteraction } = require("./startup-sessions");
+const { handleReactionRoles } = require("./reaction-roles");
 
 if (!config.token) {
   console.error("DISCORD_TOKEN is missing.");
@@ -29,6 +30,7 @@ attachAntiSpam(client);
 
 client.on(Events.InteractionCreate, async interaction => {
   try {
+    if (await handleReactionRoles(interaction)) return;
     if (await handleAntiNukeInteraction(interaction)) return;
     if (await handleCleanCommand(interaction)) return;
     if (await handleModerationCommand(interaction)) return;
