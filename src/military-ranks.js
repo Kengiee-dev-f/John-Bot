@@ -84,22 +84,23 @@ db.exec(`
   );
 `);
 
-const militaryRankCommands = [
-  new SlashCommandBuilder()
-    .setName("milrankup")
-    .setDescription("Promote a member to the next military rank.")
-    .addUserOption(option =>
-      option.setName("member").setDescription("Member to promote").setRequired(true)
-    )
-    .toJSON(),
-  new SlashCommandBuilder()
-    .setName("milrankdown")
-    .setDescription("Demote a member to the next lower military rank.")
-    .addUserOption(option =>
-      option.setName("member").setDescription("Member to demote").setRequired(true)
-    )
-    .toJSON(),
-];
+const militaryRankCommands = ["up", "down"].map(direction => {
+  const isPromotion = direction === "up";
+  const command = new SlashCommandBuilder()
+    .setName(isPromotion ? "milrankup" : "milrankdown")
+    .setDescription(isPromotion ? "Promote up to 12 members by one military rank." : "Demote up to 12 members by one military rank.");
+
+  for (let i = 1; i <= 12; i++) {
+    command.addUserOption(option =>
+      option
+        .setName(`member${i}`)
+        .setDescription(`Member ${i} to ${isPromotion ? "promote" : "demote"}`)
+        .setRequired(i === 1)
+    );
+  }
+
+  return command.toJSON();
+});
 
 function getExecutorCooldown(member) {
   const roleIds = member.roles.cache;
@@ -204,6 +205,23 @@ async function handleMilitaryRankCommand(interaction) {
     return true;
   }
 
+  const selectedUsers = [];
+  for (let i = 1; i <= 12; i++) {
+    const user = interaction.options.getUser(`member${i}`);
+    if (user) selectedUsers.push(user);
+  }
+
+  if (selectedUsers.length === 0) {
+    await interaction.reply({ content: "Select at least one member.", ephemeral: true });
+    return true;
+  }
+
+  const uniqueUsers = [...new Map(selectedUsers.map(user => [user.id, user])).values()];
+  if (uniqueUsers.length !== selectedUsers.length) {
+    await interaction.reply({ content: "You cannot select the same member more than once.", ephemeral: true });
+    return true;
+  }
+
   const cooldownDuration = getExecutorCooldown(actor);
   const cooldown = reserveCooldown(interaction.guildId, interaction.user.id, cooldownDuration);
   if (!cooldown.allowed) {
@@ -214,63 +232,63 @@ async function handleMilitaryRankCommand(interaction) {
     return true;
   }
 
-  try {
-    const selectedUser = interaction.options.getUser("member", true);
-    const target = await interaction.guild.members.fetch(selectedUser.id).catch(() => null);
-    if (!target) throw new Error("That user is not a member of this server.");
+  await interaction.deferReply();
+  const direction = interaction.commandName === "milrankup" ? "up" : "down";
+  const action = direction === "up" ? "promoted" : "demoted";
+  const results = [];
+  let successCount = 0;
 
-    const heldRanks = RANKS
-      .map((rank, index) => ({ ...rank, index }))
-      .filter(rank => target.roles.cache.has(rank.id));
-
-    if (heldRanks.length === 0) {
-      throw new Error("This member does not have a military rank role.");
-    }
-    if (heldRanks.length > 1) {
-      throw new Error("This member has more than one military rank role. Fix their roles before changing their rank.");
-    }
-
-    const current = heldRanks[0];
-    const direction = interaction.commandName === "milrankup" ? "up" : "down";
-    const nextIndex = direction === "up" ? current.index - 1 : current.index + 1;
-
-    if (nextIndex < 0) throw new Error("This member already has the highest military rank: **General**.");
-    if (nextIndex >= RANKS.length) throw new Error("This member already has the lowest military rank: **Recruit**.");
-
-    const next = RANKS[nextIndex];
-    const currentRole = await interaction.guild.roles.fetch(current.id).catch(() => null);
-    const nextRole = await interaction.guild.roles.fetch(next.id).catch(() => null);
-    if (!currentRole || !nextRole) throw new Error("One of the configured military rank roles could not be found.");
-    if (!currentRole.editable || !nextRole.editable) {
-      throw new Error("I cannot manage one of these rank roles. Move the bot's highest role above all military rank roles and check Manage Roles.");
-    }
-
-    await interaction.deferReply();
-    await target.roles.add(nextRole, `Military rank change by ${interaction.user.tag}`);
-
+  for (const selectedUser of uniqueUsers) {
     try {
-      await target.roles.remove(currentRole, `Military rank change by ${interaction.user.tag}`);
-    } catch (error) {
-      await target.roles.remove(nextRole, "Rolling back incomplete military rank change").catch(() => {});
-      throw new Error("I could not remove the previous rank, so the change was rolled back. Check the bot's role hierarchy and permissions.");
-    }
+      const target = await interaction.guild.members.fetch(selectedUser.id).catch(() => null);
+      if (!target) throw new Error("User is not a member of this server.");
 
-    const action = direction === "up" ? "promoted" : "demoted";
-    await interaction.editReply(
-      `<@${target.id}> has been ${action} from **${current.name}** to **${next.name}** by <@${interaction.user.id}>.`
-    );
-    await logRankChange(interaction.guild, interaction.user.id, target.id, direction, current, next);
-    return true;
-  } catch (error) {
-    if (cooldownDuration > 0) clearCooldown(interaction.guildId, interaction.user.id);
-    const message = error.message || "The military rank change failed.";
-    if (interaction.deferred || interaction.replied) {
-      await interaction.followUp({ content: message, ephemeral: true }).catch(() => {});
-    } else {
-      await interaction.reply({ content: message, ephemeral: true }).catch(() => {});
+      const heldRanks = RANKS
+        .map((rank, index) => ({ ...rank, index }))
+        .filter(rank => target.roles.cache.has(rank.id));
+
+      if (heldRanks.length === 0) throw new Error("No military rank role.");
+      if (heldRanks.length > 1) throw new Error("Multiple military rank roles; fix roles first.");
+
+      const current = heldRanks[0];
+      const nextIndex = direction === "up" ? current.index - 1 : current.index + 1;
+      if (nextIndex < 0) throw new Error("Already has the highest rank: General.");
+      if (nextIndex >= RANKS.length) throw new Error("Already has the lowest rank: Recruit.");
+
+      const next = RANKS[nextIndex];
+      const currentRole = await interaction.guild.roles.fetch(current.id).catch(() => null);
+      const nextRole = await interaction.guild.roles.fetch(next.id).catch(() => null);
+      if (!currentRole || !nextRole) throw new Error("A configured rank role could not be found.");
+      if (!currentRole.editable || !nextRole.editable) {
+        throw new Error("Bot cannot manage these roles; check Manage Roles and role hierarchy.");
+      }
+
+      await target.roles.add(nextRole, `Military rank change by ${interaction.user.tag}`);
+      try {
+        await target.roles.remove(currentRole, `Military rank change by ${interaction.user.tag}`);
+      } catch (error) {
+        await target.roles.remove(nextRole, "Rolling back incomplete military rank change").catch(() => {});
+        throw new Error("Could not remove previous rank; change was rolled back.");
+      }
+
+      successCount++;
+      results.push(`✅ <@${target.id}>: **${current.name}** → **${next.name}**`);
+      await logRankChange(interaction.guild, interaction.user.id, target.id, direction, current, next);
+    } catch (error) {
+      results.push(`❌ <@${selectedUser.id}>: ${error.message || "Rank change failed."}`);
     }
-    return true;
   }
+
+  if (successCount === 0 && cooldownDuration > 0) {
+    clearCooldown(interaction.guildId, interaction.user.id);
+  }
+
+  const heading = `**Military rank ${direction === "up" ? "promotion" : "demotion"} — ${successCount}/${uniqueUsers.length} successful**`;
+  await interaction.editReply({
+    content: [heading, ...results].join("\n"),
+    allowedMentions: { users: [] },
+  });
+  return true;
 }
 
 module.exports = { militaryRankCommands, handleMilitaryRankCommand };
