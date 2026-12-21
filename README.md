@@ -51,15 +51,7 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - Kicks the sender after the threshold is reached. Human members receive a DM explaining the action and containing the rejoin invitation before the kick; bot accounts are kicked without a DM.
 - Requires the Kick Members permission and a bot role high enough to kick the targeted account.
 
-## Important setup notes
-- Enable the `Server Members Intent` and `Guild Moderation` intent where applicable in the Discord Developer Portal; the bot also needs View Audit Log and Manage Roles.
-- Put the bot's highest role above every role it must remove or assign. Put the quarantine role below the bot's highest role.
-- Configure the quarantine role to deny access to sensitive channels; role assignment alone does not automatically block every permission granted by channel overwrites.
-- Test on a private test server before enabling on a production server. Audit-log delivery can be delayed, and no Anti-Nuke system can guarantee prevention of every destructive action.
-
-
 ## Moderation commands
-
 - `/clean amount` — deletes 1-100 messages from the current channel. Requires the Discord **Manage Messages** permission. Messages older than 14 days are deleted individually because Discord does not allow bulk deletion of older messages.
 - `/ban user reason`, `/kick user reason`, and `/timeout user duration reason` — member moderation actions.
 - `/warn user reason`, `/warnings user`, and `/unwarn id` — persistent warning records stored in SQLite.
@@ -67,3 +59,16 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - These moderation commands are restricted to members with Administrator or either configured role: `1584215825793941524` (all tickets) and `1584218632093827102` (Discord Issues tickets). The commands are checked in the bot, not by Discord's built-in permission gate.
 - The bot needs Ban Members, Kick Members, Moderate Members, Manage Channels and View Channel permissions for the respective actions. Its highest role must be above members it moderates.
 - `/timeout` duration is entered in minutes, up to 28 days. `/warnings` shows up to the 20 most recent warnings. Moderation actions are logged to the configured ticket log channel.
+
+## SSU and BSSU
+- `/ssu` and `/bssu` toggle the corresponding session: first use posts the startup announcement; the next use ends it by replying to the original announcement and disabling its Co-Host button.
+- The announcement identifies the command user as Server Startup Host and starts with Co-Host set to N/A.
+- Only members with role `1584623286376075294` can claim the Co-Host button. The first valid claimant is saved and displayed in the original message.
+- `/ssu` mentions role `1584221381636391133`; `/bssu` mentions role `1584219340029563012`.
+- Active session and Co-Host state are persisted in SQLite.
+
+## Important setup notes
+- Enable the `Server Members Intent` and `Guild Moderation` intent where applicable in the Discord Developer Portal; the bot also needs View Audit Log and Manage Roles.
+- Put the bot's highest role above every role it must remove or assign. Put the quarantine role below the bot's highest role.
+- Configure the quarantine role to deny access to sensitive channels; role assignment alone does not automatically block every permission granted by channel overwrites.
+- Test on a private test server before enabling on a production server. Audit-log delivery can be delayed, and no Anti-Nuke system can guarantee prevention of every destructive action.
