@@ -67,6 +67,14 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - `/ssu` mentions role `1584221381636391133`; `/bssu` mentions role `1584219340029563012`.
 - Active session and Co-Host state are persisted in SQLite.
 
+## Faction and notification roles
+- Administrators with Manage Server can run `/reactionroleset` to publish both role panels in channel `1583963471186497546`.
+- The faction panel presents the approved Great War introduction and a warning that faction selection is locked for 15 days.
+- Germany Side grants roles `1584220886817439794` and `1584221068917350611`; French Side grants `1584220886817439794` and `1584221100399788235`.
+- The selected faction and lock expiry are stored in SQLite, so the 15-day lock survives bot restarts. After the lock expires, a member may choose the other side.
+- The notification panel has toggle buttons for Announcements (`1584221273104326746`), Development (`1584221314271412345`), Tryouts (`1584221345464590336`), SSU (`1584221381636391133`), Polls (`1584221413273903154`) and Random Stuff (`1584221447004487791`). Clicking again removes the selected notification role.
+- Role button clicks have a 10-second per-member cooldown. Discord button styles have fixed platform colors, so they cannot exactly reproduce both national flags.
+
 ## Important setup notes
 - Enable the `Server Members Intent` and `Guild Moderation` intent where applicable in the Discord Developer Portal; the bot also needs View Audit Log and Manage Roles.
 - Put the bot's highest role above every role it must remove or assign. Put the quarantine role below the bot's highest role.
