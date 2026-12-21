@@ -60,6 +60,15 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - The bot needs Ban Members, Kick Members, Moderate Members, Manage Channels and View Channel permissions for the respective actions. Its highest role must be above members it moderates.
 - `/timeout` duration is entered in minutes, up to 28 days. `/warnings` shows up to the 20 most recent warnings. Moderation actions are logged to the configured ticket log channel.
 
+## Military rank commands
+- `/milrankup member:<member>` promotes a member by exactly one rank; `/milrankdown member:<member>` demotes them by exactly one rank.
+- The hierarchy is General, Lieu. General, Major General, Brigadier General, Colonel, Lieu. Colonel, Major, Capitan, First Lieu., Second Lieu, Chieff Warriant Officer, Warriant Officer, Sergant Major, First Sergant, Master Sergant, Staff Sergant, Sergant, Corporal, Lance Corporal, Private Frist Class, Private and Recruit.
+- The commands are restricted to members holding at least one of these roles: `1584219715889537185`, `1584215825793941524`, `1584218976030953502`, `1584220158673813715`, `1584220194866331759`, `1584220231272894644` or `1584220265565659308`. Recruit and other roles not on this allowlist cannot execute them.
+- A member must have exactly one role from the military rank hierarchy. The bot refuses to change a member with no military rank or multiple military rank roles.
+- General is the highest rank and Recruit is the lowest; the bot will not promote above General or demote below Recruit.
+- Executor cooldowns are shared between both commands and persist through restarts. If the executor has multiple applicable roles, the shortest cooldown applies. Roles `1584218632093827102`, `1584215825793941524` and `1584218321971052666` bypass the cooldown. The configured cooldowns are 30 minutes by default, 1 hour, 3 hours, 5 hours, 10 hours and 1 day for the role IDs specified in `src/military-ranks.js`.
+- Successful changes are logged to the configured ticket log channel. The bot needs Manage Roles, and its highest role must be above all 22 military rank roles.
+
 ## SSU and BSSU
 - `/ssu` and `/bssu` toggle the corresponding session: first use posts the startup announcement; the next use ends it by replying to the original announcement and disabling its Co-Host button.
 - The announcement identifies the command user as Server Startup Host and starts with Co-Host set to N/A.
@@ -70,7 +79,7 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 ## Faction and notification roles
 - Administrators with Manage Server can run `/reactionroleset` to publish both role panels in channel `1583963471186497546`.
 - The faction panel presents the approved Great War introduction and a warning that faction selection is locked for 15 days.
-- Germany Side grants roles `1584220886817439794` and `1584221068917350611`; French Side grants `1584220886817439794` and `1584221100399788235`.
+- Germany Side grants roles `1584220886817439794` and `1584221068917350611`; French Side grants roles `1584220886817439794` and `1584221100399788235`.
 - The selected faction and lock expiry are stored in SQLite, so the 15-day lock survives bot restarts. After the lock expires, a member may choose the other side.
 - The notification panel has toggle buttons for Announcements (`1584221273104326746`), Development (`1584221314271412345`), Tryouts (`1584221345464590336`), SSU (`1584221381636391133`), Polls (`1584221413273903154`) and Random Stuff (`1584221447004487791`). Clicking again removes the selected notification role.
 - Role button clicks have a 10-second per-member cooldown. Discord button styles have fixed platform colors, so they cannot exactly reproduce both national flags.
