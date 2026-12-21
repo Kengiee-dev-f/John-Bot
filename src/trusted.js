@@ -69,7 +69,7 @@ async function handleTrustedCommand(interaction) {
       await interaction.reply({ content: `**Trusted users (1):**\n${ownerLine}`, ephemeral: true, allowedMentions: { users: [] } });
       return true;
     }
-    const lines = rows.slice(0, 40).map((row, index) => `${index + 1}. <@${row.user_id}> — \`${row.user_id}\``);
+    const lines = [ownerLine, ...rows.slice(0, 39).map((row, index) => `${index + 2}. <@${row.user_id}> — \`${row.user_id}\``)];
     await interaction.reply({
       content: `**Trusted users (${rows.length + 1}):**\n${lines.join("\n")}${rows.length > 39 ? "\n… and more." : ""}`,
       ephemeral: true,
