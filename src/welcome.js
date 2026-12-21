@@ -83,20 +83,26 @@ async function createWelcomeImage(member, isTest = false) {
 }
 
 function createWelcomeEmbed(member, isTest = false) {
+  const greeting = isTest
+    ? "Welcome to the server, **test**!"
+    : "Welcome to the server, <@" + member.id + ">!";
+
   const embed = new EmbedBuilder()
     .setColor(0x397bd6)
     .setDescription(
-      isTest
-        ? "Welcome to the server, **test**! We're glad you're here. Have fun and enjoy your stay!\n\n" +
-          "**Before you begin:**\n" +
-          "1. Verify yourself in <#1583963249152630814>.\n" +
-          "2. Read the rules in <#1583963202612502609>.\n" +
-          "3. Need support? Visit <#1584266372588769443>."
-        : "Welcome to the server, <@" + member.id + ">! We're glad you're here. Have fun and enjoy your stay!\n\n" +
-          "**Before you begin:**\n" +
-          "1. Verify yourself in <#1583963249152630814>.\n" +
-          "2. Read the rules in <#1583963202612502609>.\n" +
-          "3. Need support? Visit <#1584266372588769443>."
+      greeting + " We're happy to have you with us! Whether you're here to meet new people, take part in the community, or simply explore, we're glad you decided to join.\n\n" +
+      "Please take a moment to complete the steps below so you can get started and make the most of your time here.\n\n" +
+      "## First Steps\n\n" +
+      "**1. Verify your account**\n" +
+      "Complete the verification process to unlock access to the server.\n" +
+      "<#1583963249152630814>\n\n" +
+      "**2. Read the rules**\n" +
+      "Please read the server rules carefully. They help keep this community welcoming, safe, and enjoyable for everyone.\n" +
+      "<#1583963202612502609>\n\n" +
+      "**3. Need help?**\n" +
+      "If you have a question or run into a problem, our support team is here to help.\n" +
+      "<#1584266372588769443>\n\n" +
+      "Once you've completed these steps, you're ready to go. Welcome aboard, and enjoy your stay!"
     )
     .setImage("attachment://welcome.png")
     .setFooter({ text: isTest ? "Welcome system test" : "Member #" + member.guild.memberCount });
