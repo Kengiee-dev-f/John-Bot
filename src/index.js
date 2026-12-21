@@ -8,6 +8,7 @@ const { handleModerationCommand } = require("./moderation");
 const { handleStartupInteraction } = require("./startup-sessions");
 const { handleReactionRoles } = require("./reaction-roles");
 const { handleMilitaryRankCommand } = require("./military-ranks");
+const { attachWelcome } = require("./welcome");
 
 if (!config.token) {
   console.error("DISCORD_TOKEN is missing.");
@@ -28,6 +29,7 @@ const client = new Client({
 client.once(Events.ClientReady, c => console.log(`John-Bot is online as ${c.user.tag}`));
 attachAntiNuke(client);
 attachAntiSpam(client);
+attachWelcome(client);
 
 client.on(Events.InteractionCreate, async interaction => {
   try {
