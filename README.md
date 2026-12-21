@@ -22,8 +22,8 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - `TICKET_CATEGORY_ID`, `TICKET_LOG_CHANNEL_ID`, `TICKET_TRANSCRIPT_CHANNEL_ID`: ticket configuration.
 - `TICKET_MODERATOR_ROLE_IDS`: comma-separated support team role IDs.
 - `PANEL_ALLOWED_CHANNEL_ID`: optional channel restriction for `/panelset`.
-- `ANTI_NUKE_ALERT_CHANNEL_ID`: channel where Anti-Nuke alerts are sent.
-- `ANTI_NUKE_QUARANTINE_ROLE_ID`: role applied to detected attackers. Configure this role to deny access to sensitive channels and dangerous permissions.
+- Anti-Nuke alert channel defaults to `1583967466621501490`.
+- Anti-Nuke applies both quarantine roles `1584221211037016224` and `1584647053957533747`; configure both roles to deny access to sensitive channels and dangerous permissions. No FadeHost variables are needed for these IDs.
 - `ANTI_NUKE_ALLOWLIST_IDS`: optional comma-separated trusted user IDs.
 - `ANTI_SPAM_INVITE_URL`: invitation sent by DM to human members kicked for cross-channel spam.
 
@@ -45,7 +45,7 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 ## Anti-Nuke features
 - Monitors repeated server-structure and configuration changes: channel create/update/delete, channel permission overwrites, role create/update/delete, invites, webhooks, emojis, stickers, bulk message deletion, threads, stages, scheduled events, integrations, AutoMod rules, onboarding settings, soundboard sounds and application-command permissions.
 - Thresholds are evaluated per executor over a rolling 10-second window.
-- On threshold breach, the bot removes the member's editable roles, applies the quarantine role, and sends an alert.
+- On threshold breach, the bot removes the member's editable roles, applies both configured quarantine roles, and sends an alert.
 - Server owner, IDs in `ANTI_NUKE_ALLOWLIST_IDS`, and members holding roles in `ANTI_NUKE_PROTECTED_ROLE_IDS` are exempt. The default protected roles are `1584215825793941524` and `1584218321971052666`.
 - Member-targeting actions (bans, kicks, member updates, member role assignments and bot additions) are intentionally not monitored by this Anti-Nuke module.
 - Administrators can use `/unquarantine user:<member>` to restore roles saved before quarantine.
@@ -92,6 +92,6 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 
 ## Important setup notes
 - Enable the `Server Members Intent` and `Guild Moderation` intent where applicable in the Discord Developer Portal; the bot also needs View Audit Log and Manage Roles.
-- Put the bot's highest role above every role it must remove or assign. Put the quarantine role below the bot's highest role.
+- Put the bot's highest role above every role it must remove or assign. Put both quarantine roles below the bot's highest role.
 - Configure the quarantine role to deny access to sensitive channels; role assignment alone does not automatically block every permission granted by channel overwrites.
 - Test on a private test server before enabling on a production server. Audit-log delivery can be delayed, and no Anti-Nuke system can guarantee prevention of every destructive action.
