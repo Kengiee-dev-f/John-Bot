@@ -6,7 +6,7 @@ Discord community management bot with a support ticket system, Anti-Nuke, Anti-S
 - Node.js 22+
 - Discord bot with Manage Channels, Manage Roles, Manage Messages, View Channels, Send Messages, Read Message History, Attach Files and Embed Links permissions.
 - Enable the Message Content intent in the Discord Developer Portal for complete ticket transcripts.
-- The bot needs the View Audit Log permission for Anti-Nuke and Kick Members for Anti-Spam.
+- The bot needs View Audit Log, Kick Members and Ban Members for Anti-Nuke; it also needs Kick Members for Anti-Spam.
 
 ## Setup
 1. Run `npm install`.
@@ -51,11 +51,10 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 ## Trusted users\n- Administrators can use `/trusted add user_id:<ID>` to exempt a user from Anti-Nuke and Anti-Spam.\n- `/trusted remove user_id:<ID>` revokes the exemption; `/trusted list` displays the current list.\n- Entries are stored in SQLite per server and survive restarts. Trusted users are not exempt from ordinary moderation commands or logging.\n\n## Anti-Nuke features
 - Monitors repeated server-structure and configuration changes: channel create/update/delete, channel permission overwrites, role create/update/delete, invites, webhooks, emojis, stickers, bulk message deletion, threads, stages, scheduled events, integrations, AutoMod rules, onboarding settings, soundboard sounds and application-command permissions.
 - Thresholds are evaluated per executor over a rolling 10-second window.
-- On threshold breach, the bot removes the member's editable roles, applies both configured quarantine roles, and sends an alert.
+- On the first threshold breach, the bot DMs a rejoin invitation to human members and kicks the offender. If the same account rejoins and triggers Anti-Nuke again, the bot bans that account. The strike count is stored in SQLite and survives restarts.
 - Server owner, IDs in `ANTI_NUKE_ALLOWLIST_IDS`, and members holding roles in `ANTI_NUKE_PROTECTED_ROLE_IDS` are exempt. The default protected roles are `1584215825793941524` and `1584218321971052666`.
 - Member-targeting actions (bans, kicks, member updates, member role assignments and bot additions) are intentionally not monitored by this Anti-Nuke module.
-- Administrators can use `/unquarantine user:<member>` to restore roles saved before quarantine.
-- Quarantine records are stored in SQLite.
+- A short incident lock prevents multiple audit-log events from one attack from counting as separate offenses. Existing quarantine records and `/unquarantine` remain available for any older quarantines.
 
 ## Anti-Spam features
 - Detects the same text message sent by one account in 10 different channels within a rolling 10-second window.
