@@ -8,6 +8,7 @@ const { reactionRoleCommands } = require("./reaction-roles");
 const { militaryRankCommands } = require("./military-ranks");
 const { trustedCommand, trustedManagerCommand } = require("./trusted");
 const { testWelcomeCommand } = require("./welcome");
+const { serverCommand } = require("./server-backup");
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 
 if (!DISCORD_TOKEN || !CLIENT_ID || !GUILD_ID) {
@@ -25,6 +26,7 @@ const commands = [
   trustedCommand,
   trustedManagerCommand,
   testWelcomeCommand,
+  serverCommand,
   cleanCommand,
   ...moderationCommands,
   ...startupCommands,
