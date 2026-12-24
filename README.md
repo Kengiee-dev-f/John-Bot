@@ -108,3 +108,11 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - Counts each occurrence of either `idiot sandwich` or `idiotic sandwich`, case-insensitively.
 - Posts the celebratory `CONGRATULATIONS NEW RECORD` message with the running total in the channel where the phrase was used.
 - The total is stored in SQLite and survives bot restarts.
+
+
+## Server backups
+- The bot owner only can run `/server save`.
+- Saves server roles (excluding managed integration/bot roles), categories, channels, channel settings, role permissions, channel permission overwrites, and selected guild settings.
+- Backups are stored as JSON snapshots in the persistent SQLite database under `data/john-bot.sqlite`.
+- Messages, chat history, and member role assignments are not included.
+- This command creates a backup; a restore command is not included yet. Discord-managed roles and some platform-controlled settings cannot be recreated through the bot API.
