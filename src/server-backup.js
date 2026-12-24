@@ -13,6 +13,12 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_server_backups_guild_created
     ON server_backups(guild_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS server_backup_restore_jobs (
+    backup_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    completed_at INTEGER NOT NULL,
+    PRIMARY KEY (backup_id, guild_id)
+  );
 `);
 
 const serverCommand = new SlashCommandBuilder()
@@ -346,4 +352,55 @@ async function handleServerBackupCommand(interaction) {
   return true;
 }
 
-module.exports = { serverCommand, handleServerBackupCommand };
+
+async function runStartupBackupRestore(client) {
+  const rawBackupId = process.env.SERVER_BACKUP_RESTORE_ID;
+  if (!rawBackupId) return;
+
+  const backupId = Number(rawBackupId);
+  if (!Number.isSafeInteger(backupId) || backupId < 1) {
+    console.error("SERVER_BACKUP_RESTORE_ID must be a positive integer.");
+    return;
+  }
+
+  const backup = db.prepare("SELECT * FROM server_backups WHERE id = ?").get(backupId);
+  if (!backup) {
+    console.error(`Startup restore skipped: backup ${backupId} was not found in the local database.`);
+    return;
+  }
+
+  const alreadyCompleted = db.prepare(
+    "SELECT 1 FROM server_backup_restore_jobs WHERE backup_id = ? AND guild_id = ?"
+  ).get(backupId, backup.guild_id);
+  if (alreadyCompleted) {
+    console.log(`Startup restore skipped: backup ${backupId} has already been restored successfully.`);
+    return;
+  }
+
+  const guild = client.guilds.cache.get(backup.guild_id)
+    || await client.guilds.fetch(backup.guild_id).catch(() => null);
+  if (!guild) {
+    console.error(`Startup restore failed: bot is not available in backup server ${backup.guild_id}.`);
+    return;
+  }
+
+  try {
+    const snapshot = JSON.parse(backup.snapshot_json);
+    if (snapshot.schemaVersion !== 1) {
+      throw new Error("Unsupported backup schema version.");
+    }
+    const result = await restoreBackup(guild, snapshot);
+    db.prepare(
+      "INSERT OR REPLACE INTO server_backup_restore_jobs (backup_id, guild_id, completed_at) VALUES (?, ?, ?)"
+    ).run(backupId, backup.guild_id, Date.now());
+    console.log(
+      `Startup restore completed for backup ${backupId} on guild ${guild.id}. ` +
+      `Roles: ${result.rolesRestored}; channels: ${result.channelsRestored}; warnings: ${result.warnings.length}.`
+    );
+    for (const warning of result.warnings) console.warn("Startup restore warning:", warning);
+  } catch (error) {
+    console.error(`Startup restore failed for backup ${backupId}:`, error);
+  }
+}
+
+module.exports = { serverCommand, handleServerBackupCommand, runStartupBackupRestore };
