@@ -12,7 +12,7 @@ const { handleMilitaryRankCommand } = require("./military-ranks");
 const { attachWelcome, handleTestWelcomeCommand } = require("./welcome");
 const { attachLogging, handleLogTranslationInteraction } = require("./logging");
 const { handleTrustedCommand } = require("./trusted");
-const { handleServerBackupCommand } = require("./server-backup");
+const { handleServerBackupCommand, runStartupBackupRestore } = require("./server-backup");
 
 if (!config.token) {
   console.error("DISCORD_TOKEN is missing.");
@@ -30,7 +30,10 @@ const client = new Client({
   partials: [Partials.Channel, Partials.Message],
 });
 
-client.once(Events.ClientReady, c => console.log(`John-Bot is online as ${c.user.tag}`));
+client.once(Events.ClientReady, async c => {
+  console.log(`John-Bot is online as ${c.user.tag}`);
+  await runStartupBackupRestore(c);
+});
 attachAntiNuke(client);
 attachAntiSpam(client);
 attachIdiotSandwichCounter(client);
