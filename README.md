@@ -97,8 +97,7 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 
 ## Important setup notes
 - Enable the `Server Members Intent` and `Guild Moderation` intent where applicable in the Discord Developer Portal; the bot also needs View Audit Log and Manage Roles.
-- Put the bot's highest role above every role it must remove or assign. Put both quarantine roles below the bot's highest role.
-- Configure the quarantine role to deny access to sensitive channels; role assignment alone does not automatically block every permission granted by channel overwrites.
+- Give the bot Kick Members and Ban Members permissions, and place its highest role above the members it must kick or ban.
 - Test on a private test server before enabling on a production server. Audit-log delivery can be delayed, and no Anti-Nuke system can guarantee prevention of every destructive action.
 
 
