@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require("discord.js");
+const { SlashCommandBuilder, EmbedBuilder, ChannelType } = require("discord.js");
 const db = require("./database");
 
 const OWNER_ID = "1191814686644117537";
@@ -22,6 +22,17 @@ const serverCommand = new SlashCommandBuilder()
     subcommand
       .setName("save")
       .setDescription("Save a backup of this server's structure and permissions.")
+  )
+  .addSubcommand(subcommand =>
+    subcommand
+      .setName("restore")
+      .setDescription("Restore server structure and permissions from a backup without deleting the backup.")
+      .addIntegerOption(option =>
+        option.setName("backup_id")
+          .setDescription("The backup ID shown when the backup was saved.")
+          .setRequired(true)
+          .setMinValue(1)
+      )
   )
   .toJSON();
 
@@ -78,6 +89,147 @@ function serializeChannel(channel) {
   return snapshot;
 }
 
+function permissionOverwritesForRestore(overwrites, roleMap, guildId) {
+  return (overwrites || []).map(overwrite => ({
+    id: overwrite.type === 0
+      ? (roleMap.get(overwrite.id) || (overwrite.id === guildId ? guildId : overwrite.id))
+      : overwrite.id,
+    type: overwrite.type,
+    allow: BigInt(overwrite.allow),
+    deny: BigInt(overwrite.deny),
+  }));
+}
+
+async function restoreBackup(guild, snapshot) {
+  const roleMap = new Map([[guild.id, guild.id]]);
+  const channelMap = new Map();
+  const warnings = [];
+  await Promise.all([guild.roles.fetch(), guild.channels.fetch()]);
+
+  // Recreate missing roles and restore editable roles. Managed integration roles are never touched.
+  for (const savedRole of snapshot.roles || []) {
+    if (savedRole.id === guild.id) {
+      roleMap.set(savedRole.id, guild.id);
+      continue;
+    }
+    let role = guild.roles.cache.get(savedRole.id);
+    if (role?.managed) {
+      warnings.push(`Skipped managed role: ${savedRole.name}`);
+      continue;
+    }
+    const roleData = {
+      name: savedRole.name,
+      color: savedRole.color,
+      hoist: savedRole.hoist,
+      mentionable: savedRole.mentionable,
+      permissions: BigInt(savedRole.permissions),
+    };
+    if (savedRole.unicodeEmoji) roleData.unicodeEmoji = savedRole.unicodeEmoji;
+    if (role) {
+      await role.edit(roleData, "Restore from John-Bot server backup");
+    } else {
+      role = await guild.roles.create({
+        ...roleData,
+        reason: "Restore from John-Bot server backup",
+      });
+    }
+    roleMap.set(savedRole.id, role.id);
+  }
+
+  // Restore role order after all roles exist.
+  const rolePositions = (snapshot.roles || [])
+    .filter(role => role.id !== guild.id && roleMap.has(role.id))
+    .map(role => ({ role: roleMap.get(role.id), position: role.position }));
+  if (rolePositions.length) {
+    await guild.roles.setPositions(rolePositions).catch(error => {
+      warnings.push(`Some role positions could not be restored: ${error.message}`);
+    });
+  }
+
+  const savedChannels = [...(snapshot.channels || [])];
+  const orderedChannels = [
+    ...savedChannels.filter(channel => channel.type === ChannelType.GuildCategory),
+    ...savedChannels.filter(channel => channel.type !== ChannelType.GuildCategory),
+  ];
+
+  for (const saved of orderedChannels) {
+    const parent = saved.parentId ? channelMap.get(saved.parentId) || saved.parentId : null;
+    const permissionOverwrites = permissionOverwritesForRestore(
+      saved.permissionOverwrites, roleMap, guild.id
+    );
+    const options = {
+      name: saved.name,
+      type: saved.type,
+      permissionOverwrites,
+      reason: "Restore from John-Bot server backup",
+    };
+    if (parent) options.parent = parent;
+    if (saved.topic !== undefined) options.topic = saved.topic;
+    if (saved.nsfw !== undefined) options.nsfw = saved.nsfw;
+    if (saved.rateLimitPerUser !== undefined) options.rateLimitPerUser = saved.rateLimitPerUser;
+    if (saved.bitrate !== undefined) options.bitrate = saved.bitrate;
+    if (saved.userLimit !== undefined) options.userLimit = saved.userLimit;
+    if (saved.rtcRegion !== undefined) options.rtcRegion = saved.rtcRegion;
+    if (saved.videoQualityMode !== undefined) options.videoQualityMode = saved.videoQualityMode;
+    if (saved.defaultAutoArchiveDuration !== undefined) options.defaultAutoArchiveDuration = saved.defaultAutoArchiveDuration;
+    if (saved.defaultThreadRateLimitPerUser !== undefined) options.defaultThreadRateLimitPerUser = saved.defaultThreadRateLimitPerUser;
+    if (saved.availableTags !== undefined) options.availableTags = saved.availableTags;
+    if (saved.defaultReactionEmoji !== undefined) options.defaultReactionEmoji = saved.defaultReactionEmoji;
+    if (saved.defaultSortOrder !== undefined) options.defaultSortOrder = saved.defaultSortOrder;
+    if (saved.defaultForumLayout !== undefined) options.defaultForumLayout = saved.defaultForumLayout;
+
+    let channel = guild.channels.cache.get(saved.id);
+    if (channel && channel.type !== saved.type) {
+      warnings.push(`Channel type differs; created a restored copy: ${saved.name}`);
+      channel = null;
+    }
+    if (channel) {
+      await channel.edit(options);
+      await channel.permissionOverwrites.set(permissionOverwrites, "Restore permissions from server backup");
+    } else {
+      channel = await guild.channels.create(options);
+    }
+    channelMap.set(saved.id, channel.id);
+    if (typeof channel.setPosition === "function") {
+      await channel.setPosition(saved.position).catch(error => {
+        warnings.push(`Could not restore channel position for ${saved.name}: ${error.message}`);
+      });
+    }
+  }
+
+  // Restore selected server settings, remapping channel IDs where Discord assigned new IDs.
+  const savedGuild = snapshot.guild || {};
+  const guildSettings = {};
+  for (const key of [
+    "verificationLevel",
+    "explicitContentFilter",
+    "defaultMessageNotifications",
+    "afkTimeout",
+    "preferredLocale",
+    "description",
+    "premiumProgressBarEnabled",
+  ]) {
+    if (savedGuild[key] !== undefined && savedGuild[key] !== null) guildSettings[key] = savedGuild[key];
+  }
+  for (const key of ["afkChannelId", "systemChannelId", "rulesChannelId", "publicUpdatesChannelId"]) {
+    if (savedGuild[key]) {
+      const mapped = channelMap.get(savedGuild[key]) || savedGuild[key];
+      if (guild.channels.cache.has(mapped)) guildSettings[key] = mapped;
+    } else if (savedGuild[key] === null) {
+      guildSettings[key] = null;
+    }
+  }
+  if (Object.keys(guildSettings).length) {
+    await guild.edit(guildSettings, "Restore server settings from John-Bot backup");
+  }
+
+  return {
+    rolesRestored: roleMap.size - 1,
+    channelsRestored: channelMap.size,
+    warnings,
+  };
+}
+
 async function handleServerBackupCommand(interaction) {
   if (!interaction.isChatInputCommand() || interaction.commandName !== "server") return false;
 
@@ -89,77 +241,108 @@ async function handleServerBackupCommand(interaction) {
     return true;
   }
 
-  if (interaction.options.getSubcommand() !== "save") return false;
   if (!interaction.guild) {
     await interaction.reply({ content: "This command can only be used inside a server.", ephemeral: true });
     return true;
   }
 
+  const subcommand = interaction.options.getSubcommand();
   await interaction.deferReply({ ephemeral: true });
 
   try {
     const guild = interaction.guild;
-    await Promise.all([
-      guild.roles.fetch(),
-      guild.channels.fetch(),
-    ]);
 
-    const roles = guild.roles.cache
-      .filter(role => !role.managed)
-      .map(serializeRole)
-      .sort((a, b) => a.position - b.position);
+    if (subcommand === "save") {
+      await Promise.all([guild.roles.fetch(), guild.channels.fetch()]);
+      const roles = guild.roles.cache
+        .filter(role => !role.managed)
+        .map(serializeRole)
+        .sort((a, b) => a.position - b.position);
+      const channels = guild.channels.cache
+        .filter(channel => channel && typeof channel.permissionOverwrites !== "undefined")
+        .map(serializeChannel)
+        .sort((a, b) => a.position - b.position);
+      const snapshot = {
+        schemaVersion: 1,
+        guild: {
+          id: guild.id,
+          name: guild.name,
+          verificationLevel: guild.verificationLevel,
+          explicitContentFilter: guild.explicitContentFilter,
+          defaultMessageNotifications: guild.defaultMessageNotifications,
+          afkTimeout: guild.afkTimeout,
+          afkChannelId: guild.afkChannelId,
+          systemChannelId: guild.systemChannelId,
+          rulesChannelId: guild.rulesChannelId,
+          publicUpdatesChannelId: guild.publicUpdatesChannelId,
+          preferredLocale: guild.preferredLocale,
+          description: guild.description,
+          premiumProgressBarEnabled: guild.premiumProgressBarEnabled,
+        },
+        roles,
+        channels,
+      };
+      const result = db.prepare(`
+        INSERT INTO server_backups (guild_id, created_by, created_at, snapshot_json)
+        VALUES (?, ?, ?, ?)
+      `).run(guild.id, interaction.user.id, Date.now(), JSON.stringify(snapshot));
 
-    const channels = guild.channels.cache
-      .filter(channel => channel && typeof channel.permissionOverwrites !== "undefined")
-      .map(serializeChannel)
-      .sort((a, b) => a.position - b.position);
+      const embed = new EmbedBuilder()
+        .setColor(0x2ecc71)
+        .setTitle("Server backup saved")
+        .setDescription("The server structure and permissions have been saved to the bot's persistent database.")
+        .addFields(
+          { name: "Backup ID", value: String(result.lastInsertRowid), inline: true },
+          { name: "Roles", value: String(roles.length), inline: true },
+          { name: "Channels", value: String(channels.length), inline: true },
+          { name: "Categories", value: String(channels.filter(channel => channel.type === ChannelType.GuildCategory).length), inline: true },
+        )
+        .setFooter({ text: "Messages and chat history are not included." })
+        .setTimestamp(new Date());
+      await interaction.editReply({ embeds: [embed] });
+      console.log(`Server backup ${result.lastInsertRowid} saved for guild ${guild.id} by owner ${interaction.user.id}.`);
+      return true;
+    }
 
-    const snapshot = {
-      schemaVersion: 1,
-      guild: {
-        id: guild.id,
-        name: guild.name,
-        verificationLevel: guild.verificationLevel,
-        explicitContentFilter: guild.explicitContentFilter,
-        defaultMessageNotifications: guild.defaultMessageNotifications,
-        afkTimeout: guild.afkTimeout,
-        afkChannelId: guild.afkChannelId,
-        systemChannelId: guild.systemChannelId,
-        rulesChannelId: guild.rulesChannelId,
-        publicUpdatesChannelId: guild.publicUpdatesChannelId,
-        preferredLocale: guild.preferredLocale,
-        description: guild.description,
-        premiumProgressBarEnabled: guild.premiumProgressBarEnabled,
-      },
-      roles,
-      channels,
-    };
+    if (subcommand === "restore") {
+      const backupId = interaction.options.getInteger("backup_id", true);
+      const backup = db.prepare(
+        "SELECT * FROM server_backups WHERE id = ? AND guild_id = ?"
+      ).get(backupId, guild.id);
+      if (!backup) {
+        await interaction.editReply("Backup not found for this server. The backup ID may be incorrect.");
+        return true;
+      }
+      const snapshot = JSON.parse(backup.snapshot_json);
+      if (snapshot.schemaVersion !== 1) {
+        await interaction.editReply("This backup version is not supported by the restore system.");
+        return true;
+      }
+      const result = await restoreBackup(guild, snapshot);
+      const embed = new EmbedBuilder()
+        .setColor(result.warnings.length ? 0xF1C40F : 0x2ECC71)
+        .setTitle("Server restore completed")
+        .setDescription("The backup was restored without deleting the backup or removing any current roles or channels.")
+        .addFields(
+          { name: "Backup ID", value: String(backupId), inline: true },
+          { name: "Roles restored", value: String(result.rolesRestored), inline: true },
+          { name: "Channels restored", value: String(result.channelsRestored), inline: true },
+        )
+        .setFooter({ text: "Existing extra roles and channels were left untouched. Messages are not restored." })
+        .setTimestamp(new Date());
+      if (result.warnings.length) {
+        embed.addFields({ name: "Warnings", value: result.warnings.slice(0, 8).map(item => `• ${item}`).join("\n").slice(0, 1000) });
+      }
+      await interaction.editReply({ embeds: [embed] });
+      console.log(`Server backup ${backupId} restored for guild ${guild.id} by owner ${interaction.user.id}.`);
+      return true;
+    }
 
-    const result = db.prepare(`
-      INSERT INTO server_backups (guild_id, created_by, created_at, snapshot_json)
-      VALUES (?, ?, ?, ?)
-    `).run(guild.id, interaction.user.id, Date.now(), JSON.stringify(snapshot));
-
-    const embed = new EmbedBuilder()
-      .setColor(0x2ecc71)
-      .setTitle("Server backup saved")
-      .setDescription("The server structure and permissions have been saved to the bot's persistent database.")
-      .addFields(
-        { name: "Backup ID", value: String(result.lastInsertRowid), inline: true },
-        { name: "Roles", value: String(roles.length), inline: true },
-        { name: "Channels", value: String(channels.length), inline: true },
-        { name: "Categories", value: String(channels.filter(channel => channel.type === 4).length), inline: true },
-      )
-      .setFooter({ text: "Messages and chat history are not included." })
-      .setTimestamp(new Date());
-
-    await interaction.editReply({ embeds: [embed] });
-    console.log(`Server backup ${result.lastInsertRowid} saved for guild ${guild.id} by owner ${interaction.user.id}.`);
+    await interaction.editReply("Unknown server backup command.");
   } catch (error) {
-    console.error("Server backup failed:", error);
-    await interaction.editReply("The backup could not be completed. Check the bot logs for details.");
+    console.error("Server backup operation failed:", error);
+    await interaction.editReply("The server backup operation failed. Check bot permissions, role hierarchy, and bot logs.");
   }
-
   return true;
 }
 
