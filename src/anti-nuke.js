@@ -112,7 +112,7 @@ async function sendAlert(guild, actor, action, count, reason) {
   const embed = new EmbedBuilder()
     .setColor(0xED4245)
     .setTitle("🚨 Anti-Nuke Alert")
-    .setDescription("Suspicious destructive activity detected. Review the quarantine result and audit log immediately.")
+    .setDescription("Suspicious destructive activity detected. Review the enforcement result and audit log immediately.")
     .addFields(
       { name: "Executor", value: actor ? `<@${actor.id}> (${actor.tag || actor.id})` : "Unknown", inline: true },
       { name: "Action", value: String(action), inline: true },
