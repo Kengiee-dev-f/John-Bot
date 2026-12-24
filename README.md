@@ -112,6 +112,7 @@ FadeHost: use Node.js 22, install command `npm install`, startup command `npm st
 - The bot owner only can run `/server save`.
 - `/server restore backup_id` restores the saved roles, channels, categories, permissions, and supported server settings. It does not delete the backup or remove extra roles/channels currently on the server. Deleted roles/channels are recreated with new Discord IDs, so integrations or external references to old IDs may need manual updates. Messages and chat history are not restored.
 - Saves server roles (excluding managed integration/bot roles), categories, channels, channel settings, role permissions, channel permission overwrites, and selected guild settings.
-- Backups are stored as JSON snapshots in the persistent SQLite database under `data/john-bot.sqlite`.
+- Backups are stored as JSON snapshots in the SQLite database under `data/john-bot.sqlite`; the hosting provider must preserve this file between deployments.
 - Messages, chat history, and member role assignments are not included.
-- This command creates a backup; a restore command is not included yet. Discord-managed roles and some platform-controlled settings cannot be recreated through the bot API.
+- For a one-time restore without using a Discord slash command, set `SERVER_BACKUP_RESTORE_ID` to the backup ID in the hosting environment and restart/redeploy the bot. On startup, the bot restores that backup for its matching server and records successful completion in SQLite so later restarts do not repeat it. Remove the environment variable after the restore has completed.
+- Discord-managed roles and some platform-controlled settings cannot be recreated through the bot API.
