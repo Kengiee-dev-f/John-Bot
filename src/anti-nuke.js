@@ -73,6 +73,13 @@ const LIMITS = {
 };
 
 db.exec(`
+CREATE TABLE IF NOT EXISTS anti_nuke_strikes (
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  strikes INTEGER NOT NULL DEFAULT 0,
+  last_incident_at INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS anti_nuke_quarantines (
   guild_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
@@ -84,6 +91,7 @@ CREATE TABLE IF NOT EXISTS anti_nuke_quarantines (
 `);
 
 const activity = new Map();
+const punishmentLocks = new Map();
 const allowlisted = new Set(config.antiNukeAllowlist || []);
 
 async function isProtected(actor, guild) {
@@ -115,48 +123,44 @@ async function sendAlert(guild, actor, action, count, reason) {
   await channel.send({ embeds: [embed], allowedMentions: { users: [] } }).catch(console.error);
 }
 
-async function quarantine(guild, actor, reason) {
-  if (!actor || actor.id === OWNER_ID || allowlisted.has(actor.id)) return false;
-  if (db.prepare("SELECT 1 FROM trusted_users WHERE guild_id = ? AND user_id = ?").get(guild.id, actor.id)) return false;
+async function punishNuker(guild, actor, reason) {
+  if (!actor || actor.id === OWNER_ID || allowlisted.has(actor.id)) return { success: false, action: "Skipped" };
+  if (db.prepare("SELECT 1 FROM trusted_users WHERE guild_id = ? AND user_id = ?").get(guild.id, actor.id)) {
+    return { success: false, action: "Trusted exemption" };
+  }
+  if (actor.id === guild.ownerId || actor.id === guild.client.user.id) return { success: false, action: "Protected" };
+
   const member = await guild.members.fetch(actor.id).catch(() => null);
-  if (!member || member.id === guild.ownerId) return false;
-
-  const quarantineRoleIds = config.antiNukeQuarantineRoleIds || [];
-  if (!quarantineRoleIds.length) {
-    console.error("Anti-Nuke: no quarantine role IDs are configured.");
-    return false;
-  }
-  const quarantineRoles = await Promise.all(quarantineRoleIds.map(id => guild.roles.fetch(id).catch(() => null)));
-  if (quarantineRoles.some(role => !role)) {
-    console.error("Anti-Nuke: one or more quarantine roles are missing or invalid.");
-    return false;
-  }
-  if (quarantineRoles.some(role => role.position >= guild.members.me.roles.highest.position)) {
-    console.error("Anti-Nuke: every quarantine role must be below the bot's highest role.");
-    return false;
-  }
-
-  const existing = db.prepare("SELECT user_id FROM anti_nuke_quarantines WHERE guild_id = ? AND user_id = ?").get(guild.id, member.id);
-  if (existing) return true;
-
-  const originalRoles = member.roles.cache
-    .filter(role => role.id !== guild.id && !role.managed && !quarantineRoleIds.includes(role.id))
-    .map(role => role.id);
+  const previous = db.prepare("SELECT strikes FROM anti_nuke_strikes WHERE guild_id = ? AND user_id = ?")
+    .get(guild.id, actor.id);
+  const strikes = (previous?.strikes || 0) + 1;
 
   try {
-    const removable = originalRoles.filter(id => {
-      const role = guild.roles.cache.get(id);
-      return role && role.editable;
-    });
-    db.prepare(`INSERT OR REPLACE INTO anti_nuke_quarantines
-      (guild_id, user_id, original_roles, reason, created_at) VALUES (?, ?, ?, ?, ?)`)
-      .run(guild.id, member.id, JSON.stringify(originalRoles), reason, Date.now());
-    if (removable.length) await member.roles.remove(removable, "Anti-Nuke quarantine");
-    await member.roles.add(quarantineRoleIds, "Anti-Nuke quarantine");
-    return true;
+    if (strikes >= 2) {
+      await guild.members.ban(actor.id, { reason: `Anti-Nuke: second destructive incident. ${reason}` });
+      db.prepare(`INSERT INTO anti_nuke_strikes (guild_id, user_id, strikes, last_incident_at)
+        VALUES (?, ?, ?, ?) ON CONFLICT(guild_id, user_id) DO UPDATE SET strikes = excluded.strikes, last_incident_at = excluded.last_incident_at`)
+        .run(guild.id, actor.id, strikes, Date.now());
+      return { success: true, action: "Banned (second incident)" };
+    }
+
+    if (!member) return { success: false, action: "Member already left" };
+
+    if (!member.user.bot) {
+      await member.send({
+        content: `You were removed from **${guild.name}** by the Anti-Nuke system because your account performed repeated destructive server actions. If you believe this was a mistake, you may rejoin using this invitation: ${config.antiSpamInviteUrl}`,
+        allowedMentions: { parse: [] },
+      }).catch(error => console.warn("Anti-Nuke: could not DM kicked member:", error.message));
+    }
+
+    await member.kick(`Anti-Nuke: first destructive incident. ${reason}`);
+    db.prepare(`INSERT INTO anti_nuke_strikes (guild_id, user_id, strikes, last_incident_at)
+      VALUES (?, ?, 1, ?) ON CONFLICT(guild_id, user_id) DO UPDATE SET strikes = 1, last_incident_at = excluded.last_incident_at`)
+      .run(guild.id, actor.id, Date.now());
+    return { success: true, action: "Kicked (first incident)" };
   } catch (error) {
-    console.error("Anti-Nuke quarantine failed:", error);
-    return false;
+    console.error("Anti-Nuke punishment failed:", error);
+    return { success: false, action: "Punishment failed" };
   }
 }
 
@@ -175,9 +179,14 @@ async function handleAuditEntry(entry, guild) {
 
   const label = Object.entries(AuditLogEvent).find(([, value]) => value === entry.action)?.[0] || String(entry.action);
   const reason = `Threshold reached: ${recent.length} ${label} actions within ${WINDOW_MS / 1000} seconds.`;
-  const success = await quarantine(guild, entry.executor, reason);
+  const punishmentKey = `${guild.id}:${entry.executor.id}`;
+  const lastPunished = punishmentLocks.get(punishmentKey) || 0;
+  if (Date.now() - lastPunished < 60_000) return;
+  punishmentLocks.set(punishmentKey, Date.now());
+
+  const result = await punishNuker(guild, entry.executor, reason);
   await sendAlert(guild, entry.executor, label, recent.length,
-    success ? reason : `${reason} Quarantine could not be completed; check bot role hierarchy and permissions immediately.`);
+    result.success ? `${reason} Result: ${result.action}.` : `${reason} Result: ${result.action}. Check bot permissions and role hierarchy.`);
 }
 
 // Manual recovery command. Only administrators can restore a quarantined member.
