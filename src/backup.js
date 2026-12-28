@@ -203,6 +203,8 @@ async function restoreBackup(guild, number, options = {}) {
   if (active) return active;
   const task = (async () => {
     const snapshot = await readBackup(guild.id, number);
+    const pendingCreate = createQueues.get(guild.id);
+    if (pendingCreate) await pendingCreate.catch(() => {});
     const botMember = await guild.members.fetchMe();
     if (!botMember.permissions.has("Administrator") &&
         (!botMember.permissions.has("ManageChannels") ||
