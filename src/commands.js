@@ -18,12 +18,30 @@ const definitions = [
     .addSubcommand(s => s.setName("set").setDescription("Set alert channel")
       .addChannelOption(o => o.setName("channel").setDescription("Text channel for alerts").addChannelTypes(ChannelType.GuildText).setRequired(true)))
     .addSubcommand(s => s.setName("show").setDescription("Show current alert channel"))),
-  adminOnly(new SlashCommandBuilder().setName("trusted").setDescription("Manage trusted users on this server")
+  adminOnly(new SlashCommandBuilder().setName("trusted").setDescription("Manage users exempt from Anti and Anti-Nuke")
     .addSubcommand(s => s.setName("add").setDescription("Trust a user")
       .addUserOption(o => o.setName("user").setDescription("User to trust").setRequired(true)))
     .addSubcommand(s => s.setName("remove").setDescription("Remove a trusted user")
       .addUserOption(o => o.setName("user").setDescription("User to untrust").setRequired(true)))
-    .addSubcommand(s => s.setName("list").setDescription("List trusted users"))),
+    .addSubcommand(s => s.setName("list").setDescription("List trusted users"))
+    .addSubcommand(s => s.setName("role").setDescription("Configure the automatic Trusted role")
+      .addRoleOption(o => o.setName("role").setDescription("Role whose members become Trusted").setRequired(true)))),
+  adminOnly(new SlashCommandBuilder().setName("staff").setDescription("Manage members exempt from Anti thresholds only")
+    .addSubcommand(s => s.setName("add").setDescription("Add a Staff member")
+      .addUserOption(o => o.setName("user").setDescription("User to add").setRequired(true)))
+    .addSubcommand(s => s.setName("remove").setDescription("Remove a Staff member")
+      .addUserOption(o => o.setName("user").setDescription("User to remove").setRequired(true)))
+    .addSubcommand(s => s.setName("list").setDescription("List Staff members"))
+    .addSubcommand(s => s.setName("role").setDescription("Configure the automatic Staff role")
+      .addRoleOption(o => o.setName("role").setDescription("Role whose members become Staff").setRequired(true)))),
+  adminOnly(new SlashCommandBuilder().setName("trusteddd").setDescription("Delegate permission to add Trusted members")
+    .addSubcommand(s => s.setName("add").setDescription("Authorize a user to add Trusted members")
+      .addUserOption(o => o.setName("user").setDescription("Delegate").setRequired(true)))
+    .addSubcommand(s => s.setName("remove").setDescription("Revoke Trusted-add delegation")
+      .addUserOption(o => o.setName("user").setDescription("Delegate to remove").setRequired(true)))
+    .addSubcommand(s => s.setName("list").setDescription("List Trusted-add delegates"))
+    .addSubcommand(s => s.setName("role").setDescription("Configure the role allowed to add Trusted members")
+      .addRoleOption(o => o.setName("role").setDescription("Role whose members may add Trusted users").setRequired(true)))),
   adminOnly(new SlashCommandBuilder().setName("anti").setDescription("Configure per-action Anti thresholds")
     .addSubcommand(s => s.setName("set").setDescription("Set an action limit and rolling window")
       .addStringOption(o => o.setName("action").setDescription("Audit action, e.g. ChannelCreate").setRequired(true))
@@ -61,13 +79,17 @@ async function reply(interaction, content) {
 async function handleCommand(interaction) {
   if (interaction.commandName === "nuke") return; // Nuke Watch handles this trigger for every member.
   if (!interaction.inGuild()) return reply(interaction, "This command can only be used inside a server.");
-  if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) && interaction.user.id !== OWNER_USER_ID) {
-    return reply(interaction, "You need Administrator permission to manage John-Bot on this server.");
-  }
-
+  const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) || interaction.user.id === OWNER_USER_ID;
   const config = await storage.getGuildConfig(interaction.guildId);
   const command = interaction.commandName;
   const sub = interaction.options.getSubcommand(false);
+
+  const member = interaction.member;
+  const hasConfiguredRole = roleId => Boolean(roleId && member?.roles?.cache?.has(roleId));
+  const isTrustedDelegate = config.trustedDelegates.includes(interaction.user.id) || hasConfiguredRole(config.trustedDelegateRoleId);
+  if (!isAdmin && !(command === "trusted" && sub === "add" && isTrustedDelegate)) {
+    return reply(interaction, "You need Administrator permission for this command. Trusted-add delegates may only use /trusted add.");
+  }
 
   if (command === "setup") {
     return reply(interaction, "✅ John-Bot is initialized on this server. Settings are stored separately from every other server.");
@@ -82,18 +104,64 @@ async function handleCommand(interaction) {
     return reply(interaction, config.alertChannelId ? `Current alert channel: <#${config.alertChannelId}>` : "No alert channel configured. Use /alertchannel set.");
   }
   if (command === "trusted") {
+    if (sub === "role") {
+      const role = interaction.options.getRole("role", true);
+      config.trustedRoleId = role.id;
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, `✅ Trusted role set to <@&${role.id}>. Its members bypass both Anti and Anti-Nuke.`);
+    }
     const user = interaction.options.getUser("user");
     if (sub === "add") {
       if (!config.trustedUserIds.includes(user.id)) config.trustedUserIds.push(user.id);
       await storage.saveGuildConfig(interaction.guildId, config);
-      return reply(interaction, `✅ <@${user.id}> is now trusted on this server only.`);
+      return reply(interaction, `✅ <@${user.id}> is now Trusted on this server and exempt from Anti and Anti-Nuke.`);
     }
     if (sub === "remove") {
       config.trustedUserIds = config.trustedUserIds.filter(id => id !== user.id);
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ <@${user.id}> was removed from this server's Trusted list.`);
     }
-    return reply(interaction, config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}> (${id})`).join("\n") : "Trusted list is empty. The server owner and bot owner are always exempt.");
+    return reply(interaction, `Trusted users: ${config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}>`).join("\\n") : "none"}\\nTrusted role: ${config.trustedRoleId ? `<@&${config.trustedRoleId}>` : "not configured"}`);
+  }
+  if (command === "staff") {
+    if (sub === "role") {
+      const role = interaction.options.getRole("role", true);
+      config.staffRoleId = role.id;
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, `✅ Staff role set to <@&${role.id}>. Its members bypass Anti thresholds but remain subject to Anti-Nuke.`);
+    }
+    const user = interaction.options.getUser("user");
+    if (sub === "add") {
+      if (!config.staffUserIds.includes(user.id)) config.staffUserIds.push(user.id);
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, `✅ <@${user.id}> added to Staff. They bypass Anti thresholds, not Anti-Nuke.`);
+    }
+    if (sub === "remove") {
+      config.staffUserIds = config.staffUserIds.filter(id => id !== user.id);
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, `✅ <@${user.id}> removed from Staff.`);
+    }
+    return reply(interaction, `Staff members: ${config.staffUserIds.length ? config.staffUserIds.map(id => `• <@${id}>`).join("\\n") : "none"}\\nStaff role: ${config.staffRoleId ? `<@&${config.staffRoleId}>` : "not configured"}`);
+  }
+  if (command === "trusteddd") {
+    if (sub === "role") {
+      const role = interaction.options.getRole("role", true);
+      config.trustedDelegateRoleId = role.id;
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, `✅ <@&${role.id}> may use /trusted add. This does not grant Anti/Anti-Nuke immunity.`);
+    }
+    const user = interaction.options.getUser("user", true);
+    if (sub === "add") {
+      if (!config.trustedDelegates.includes(user.id)) config.trustedDelegates.push(user.id);
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, `✅ <@${user.id}> may now use /trusted add. They are not automatically Trusted.`);
+    }
+    if (sub === "remove") {
+      config.trustedDelegates = config.trustedDelegates.filter(id => id !== user.id);
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, `✅ Trusted-add delegation removed from <@${user.id}>.`);
+    }
+    return reply(interaction, `Trusted-add delegates: ${config.trustedDelegates.length ? config.trustedDelegates.map(id => `• <@${id}>`).join("\\n") : "none"}\\nDelegate role: ${config.trustedDelegateRoleId ? `<@&${config.trustedDelegateRoleId}>` : "not configured"}`);
   }
   if (command === "anti") {
     if (sub === "set" || sub === "add" || sub === "remove") {
@@ -181,7 +249,9 @@ async function handleCommand(interaction) {
   if (command === "help") return reply(interaction, [
     "/setup — initialize this server",
     "/alertchannel set|show — configure alerts",
-    "/trusted add|remove|list — manage trusted users",
+    "/trusted add|remove|list|role — manage Trusted users and role",
+    "/trusteddd add|remove|list|role — manage who may add Trusted users",
+    "/staff add|remove|list|role — manage Staff (Anti-only exemption)",
     "/antinuke enable|disable|status — control protection",
     "/anti set|add|remove|list|status — configure per-action limits",
     "/invite set|show — configure rejoin invite",
