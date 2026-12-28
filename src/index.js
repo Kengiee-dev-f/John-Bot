@@ -1,6 +1,8 @@
 const { Client, GatewayIntentBits, Events } = require("discord.js");
 const config = require("./config");
+const storage = require("./storage");
 const { installAntiNuke } = require("./anti-nuke");
+const { installCommands } = require("./commands");
 
 const client = new Client({
   intents: [
@@ -10,10 +12,12 @@ const client = new Client({
 });
 
 installAntiNuke(client);
+installCommands(client);
 
-client.once(Events.ClientReady, readyClient => {
+client.once(Events.ClientReady, async readyClient => {
+  await storage.ensureReady();
   console.log(`John-Bot 2.0 is online as ${readyClient.user.tag}`);
-  console.log(`Anti-Nuke: ${process.env.ANTI_NUKE_ENABLED === "true" ? "ENABLED" : "DISABLED"}`);
+  console.log(`Connected to ${readyClient.guilds.cache.size} server(s).`);
 });
 
 client.on(Events.Error, error => console.error("Discord client error:", error));
