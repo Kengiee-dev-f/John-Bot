@@ -7,6 +7,7 @@ const BACKUP_DIR = path.join(process.cwd(), "data", "backups");
 const BACKUP_INTERVAL_MS = 30 * 60 * 1000;
 const FORMAT_VERSION = 1;
 const restoreLocks = new Map();
+const createQueues = new Map();
 const schedulerTimers = new Map();
 
 function safeFilePart(value) {
@@ -139,7 +140,7 @@ async function captureGuild(guild, number, automatic = false, reason = "manual")
   };
 }
 
-async function createBackup(guild, options = {}) {
+async function createBackupUnlocked(guild, options = {}) {
   const existing = await listBackups(guild.id);
   const number = existing.reduce((max, item) => Math.max(max, item.number || 0), 0) + 1;
   const snapshot = await captureGuild(guild, number, Boolean(options.automatic), options.reason || "manual");
@@ -151,6 +152,17 @@ async function createBackup(guild, options = {}) {
   console.log("[Backup] Saved guild " + guild.id + " snapshot #" + number +
     " (" + snapshot.summary.channels + " channels, " + snapshot.summary.roles + " roles).");
   return snapshot;
+}
+
+async function createBackup(guild, options = {}) {
+  const previous = createQueues.get(guild.id) || Promise.resolve();
+  const current = previous.catch(() => {}).then(() => createBackupUnlocked(guild, options));
+  createQueues.set(guild.id, current);
+  try {
+    return await current;
+  } finally {
+    if (createQueues.get(guild.id) === current) createQueues.delete(guild.id);
+  }
 }
 
 function buildOverwritePayload(overwrites, roleMap) {
