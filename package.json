@@ -1,20 +1,18 @@
 {
   "name": "john-bot",
-  "version": "1.0.0",
-  "description": "Discord community management bot with a ticket system",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A clean-slate Discord bot.",
   "main": "src/index.js",
-  "type": "commonjs",
   "scripts": {
     "start": "node src/index.js",
-    "register-commands": "node src/deploy-commands.js"
+    "check": "node --check src/index.js && node --check src/config.js"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22"
   },
   "dependencies": {
-    "better-sqlite3": "^12.4.1",
     "discord.js": "^14.24.2",
-    "dotenv": "^16.6.1",
-    "@napi-rs/canvas": "^0.1.80"
+    "dotenv": "^16.4.7"
   }
 }
