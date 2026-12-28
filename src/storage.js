@@ -52,6 +52,7 @@ async function getGuildConfig(guildId) {
       trustedUserIds: [],
       antiNukeEnabled: false,
       inviteUrl: null,
+      quarantineRoleId: null,
     };
     await queueWrite("config");
   }
