@@ -9,7 +9,7 @@ const {
 const storage = require("./storage");
 
 const OWNER_USER_ID = "1191814686644117537";
-const adminOnly = command => command.setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
+const adminOnly = command => command; // Runtime checks allow the configured bot owner even without server Administrator.
 
 const definitions = [
   adminOnly(new SlashCommandBuilder().setName("setup").setDescription("Initialize John-Bot settings for this server")),
@@ -73,7 +73,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ <@${user.id}> was removed from this server's Trusted list.`);
     }
-    return reply(interaction, config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}> (${id})`).join("\\n") : "Trusted list is empty. The server owner and bot owner are always exempt.");
+    return reply(interaction, config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}> (${id})`).join("\n") : "Trusted list is empty. The server owner and bot owner are always exempt.");
   }
   if (command === "antinuke") {
     if (sub === "enable") {
@@ -87,7 +87,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, "Anti-Nuke is now disabled on this server.");
     }
-    return reply(interaction, `Anti-Nuke: **${config.antiNukeEnabled ? "ENABLED" : "DISABLED"}**\\nAlert channel: ${config.alertChannelId ? `<#${config.alertChannelId}>` : "not set"}\\nTrusted users: ${config.trustedUserIds.length}`);
+    return reply(interaction, `Anti-Nuke: **${config.antiNukeEnabled ? "ENABLED" : "DISABLED"}**\nAlert channel: ${config.alertChannelId ? `<#${config.alertChannelId}>` : "not set"}\nTrusted users: ${config.trustedUserIds.length}`);
   }
   if (command === "invite") {
     if (sub === "set") {
@@ -101,7 +101,7 @@ async function handleCommand(interaction) {
     }
     return reply(interaction, config.inviteUrl || "No invite configured.");
   }
-  if (command === "botinfo") return reply(interaction, `John-Bot 2.0\\nOwner ID: ${OWNER_USER_ID}\\nThis server: ${interaction.guild.name}`);
+  if (command === "botinfo") return reply(interaction, `John-Bot 2.0\nOwner ID: ${OWNER_USER_ID}\nThis server: ${interaction.guild.name}`);
   if (command === "help") return reply(interaction, [
     "/setup — initialize this server",
     "/alertchannel set|show — configure alerts",
