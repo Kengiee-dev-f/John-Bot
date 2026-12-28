@@ -65,6 +65,19 @@ const TEN_MINUTES = 10 * 60 * 1000;
 const punishmentQueues = new Map();
 const unbanTimers = new Map();
 const seenAuditEntries = new Set();
+const actionWindows = new Map();
+
+function resolveAction(value) {
+  if (!value) return null;
+  const normalized = String(value).trim().toLowerCase();
+  for (const [name, action] of Object.entries(AuditLogEvent)) {
+    if (name.toLowerCase() === normalized || String(action) === normalized) {
+      const numeric = Number(action);
+      if (PROTECTED_ACTIONS.has(numeric)) return numeric;
+    }
+  }
+  return null;
+}
 
 function actionName(action) {
   return ACTION_NAMES.get(action) || "protected server action";
@@ -289,6 +302,27 @@ async function onAuditLogEntry(entry, guild) {
   if (!config.antiNukeEnabled || config.trustedUserIds.includes(executorId)) return;
   if (await isQuarantineOnlyAction(entry, guild)) return;
 
+  const configuredLimit = config.antiLimits?.[String(entry.action)];
+  if (configuredLimit && Number.isInteger(configuredLimit.limit) && configuredLimit.limit > 0) {
+    const windowMs = Math.max(1, Number(configuredLimit.windowSeconds) || 60) * 1000;
+    const windowKey = `${guild.id}:${executorId}:${entry.action}`;
+    const now = Date.now();
+    const bucket = actionWindows.get(windowKey) || { timestamps: [], punishedUntil: 0 };
+    bucket.timestamps = bucket.timestamps.filter(timestamp => now - timestamp < windowMs);
+    if (bucket.punishedUntil > now) {
+      actionWindows.set(windowKey, bucket);
+      return;
+    }
+    bucket.timestamps.push(now);
+    if (bucket.timestamps.length <= configuredLimit.limit) {
+      actionWindows.set(windowKey, bucket);
+      return;
+    }
+    bucket.punishedUntil = now + windowMs;
+    bucket.timestamps = [];
+    actionWindows.set(windowKey, bucket);
+  }
+
   const key = `${guild.id}:${executorId}`;
   const previous = punishmentQueues.get(key) || Promise.resolve();
   const current = previous.catch(() => {}).then(() => punish(guild, executorId, entry, config));
@@ -312,4 +346,4 @@ function installAntiNuke(client) {
   });
 }
 
-module.exports = { installAntiNuke, PROTECTED_ACTIONS };
+module.exports = { installAntiNuke, PROTECTED_ACTIONS, resolveAction, actionName };
