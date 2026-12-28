@@ -8,6 +8,7 @@ const {
 } = require("discord.js");
 const storage = require("./storage");
 const { resolveAction, actionName } = require("./anti-nuke");
+const backup = require("./backup");
 
 const OWNER_USER_ID = "1191814686644117537";
 const adminOnly = command => command; // Runtime checks allow the configured bot owner even without server Administrator.
@@ -42,6 +43,15 @@ const definitions = [
     .addSubcommand(s => s.setName("list").setDescription("List Trusted-add delegates"))
     .addSubcommand(s => s.setName("role").setDescription("Configure the role allowed to add Trusted members")
       .addRoleOption(o => o.setName("role").setDescription("Role whose members may add Trusted users").setRequired(true)))),
+  adminOnly(new SlashCommandBuilder().setName("backup").setDescription("Create, inspect, and restore server backups")
+    .addSubcommand(s => s.setName("create").setDescription("Create a full server configuration backup"))
+    .addSubcommand(s => s.setName("list").setDescription("List saved backups"))
+    .addSubcommand(s => s.setName("inspect").setDescription("Inspect a backup")
+      .addIntegerOption(o => o.setName("number").setDescription("Backup number").setMinValue(1).setRequired(true)))
+    .addSubcommand(s => s.setName("restore").setDescription("Restore a selected backup (destructive)")
+      .addIntegerOption(o => o.setName("number").setDescription("Backup number").setMinValue(1).setRequired(true)))),
+  adminOnly(new SlashCommandBuilder().setName("server").setDescription("Owner-only server snapshot commands")
+    .addSubcommand(s => s.setName("save").setDescription("Save the current server state (owner only)")),
   adminOnly(new SlashCommandBuilder().setName("anti").setDescription("Configure per-action Anti thresholds")
     .addSubcommand(s => s.setName("set").setDescription("Set an action limit and rolling window")
       .addStringOption(o => o.setName("action").setDescription("Audit action, e.g. ChannelCreate").setRequired(true))
@@ -79,6 +89,11 @@ async function reply(interaction, content) {
 async function handleCommand(interaction) {
   if (interaction.commandName === "nuke") return; // Nuke Watch handles this trigger for every member.
   if (!interaction.inGuild()) return reply(interaction, "This command can only be used inside a server.");
+  if (interaction.commandName === "server") {
+    if (interaction.user.id !== OWNER_USER_ID) return reply(interaction, "Only the configured bot owner may use /server save.");
+    const saved = await backup.createBackup(interaction.guild, { reason: "owner /server save" });
+    return reply(interaction, "✅ Server snapshot #" + saved.number + " saved: " + saved.summary.channels + " channels, " + saved.summary.roles + " roles, " + saved.summary.permissionOverwrites + " permission overwrites. Messages and chat history are not included.");
+  }
   const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) || interaction.user.id === OWNER_USER_ID;
   const config = await storage.getGuildConfig(interaction.guildId);
   const command = interaction.commandName;
@@ -162,6 +177,30 @@ async function handleCommand(interaction) {
       return reply(interaction, `✅ Trusted-add delegation removed from <@${user.id}>.`);
     }
     return reply(interaction, `Trusted-add delegates: ${config.trustedDelegates.length ? config.trustedDelegates.map(id => `• <@${id}>`).join("\n") : "none"}\\nDelegate role: ${config.trustedDelegateRoleId ? `<@&${config.trustedDelegateRoleId}>` : "not configured"}`);
+  }
+  if (command === "backup") {
+    if (sub === "create") {
+      const saved = await backup.createBackup(interaction.guild, { reason: "manual /backup create" });
+      return reply(interaction, "✅ Backup #" + saved.number + " created. Saved " + saved.summary.channels + " channels, " + saved.summary.categories + " categories, " + saved.summary.roles + " roles, and " + saved.summary.permissionOverwrites + " permission overwrites. Messages are excluded.");
+    }
+    if (sub === "list") {
+      const items = await backup.listBackups(interaction.guildId);
+      return reply(interaction, items.length
+        ? items.map(item => "#" + item.number + " — " + item.createdAt + (item.automatic ? " (automatic)" : " (manual)") + " — " + item.summary.channels + " channels / " + item.summary.roles + " roles — " + item.reason).join("\\n")
+        : "No backups exist yet. Use /backup create.");
+    }
+    if (sub === "inspect") {
+      const number = interaction.options.getInteger("number", true);
+      const item = await backup.readBackup(interaction.guildId, number).catch(() => null);
+      if (!item) return reply(interaction, "Backup #" + number + " was not found or is unreadable.");
+      return reply(interaction, "Backup #" + number + "\\nCreated: " + item.createdAt + "\\nType: " + (item.automatic ? "automatic" : "manual") + "\\nReason: " + item.reason + "\\nRoles: " + item.summary.roles + "\\nChannels: " + item.summary.channels + "\\nCategories: " + item.summary.categories + "\\nPermission overwrites: " + item.summary.permissionOverwrites + "\\nMessages/history: not saved.");
+    }
+    if (sub === "restore") {
+      const number = interaction.options.getInteger("number", true);
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const restored = await backup.restoreBackup(interaction.guild, number, { reason: "manual /backup restore by " + interaction.user.id });
+      return interaction.editReply("✅ Restore of backup #" + number + " completed. Restored " + restored.summary.channels + " channels and " + restored.summary.roles + " roles. A safety snapshot of the pre-restore state was also saved.");
+    }
   }
   if (command === "anti") {
     if (sub === "set" || sub === "add" || sub === "remove") {
@@ -254,6 +293,8 @@ async function handleCommand(interaction) {
     "/staff add|remove|list|role — manage Staff (Anti-only exemption)",
     "/antinuke enable|disable|status — control protection",
     "/anti set|add|remove|list|status — configure per-action limits",
+    "/backup create|list|inspect|restore — server configuration backups",
+    "/server save — owner-only manual server snapshot",
     "/invite set|show — configure rejoin invite",
     "/nuke — activate highest-alert monitoring for 15 minutes",
     "/quarantinerole add|remove|list — configure quarantine role",
