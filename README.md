@@ -38,6 +38,7 @@ The bot owner ID is configured in source as the project owner. The server owner 
 - `/invite show`
 - `/help`
 - `/nuke` — activate highest-alert monitoring for 15 minutes
+- `/quarantinerole add|remove|list` — configure the quarantine role
 - `/botinfo`
 
 Commands that change settings require Administrator permission. Settings are isolated by server.
@@ -46,8 +47,9 @@ Commands that change settings require Administrator permission. Settings are iso
 
 - Monitors server setting changes; channel/category creation, edits, deletion and permission overwrites; role creation, edits, deletion and member role changes; webhook and invite changes; kicks, prunes, bans and unbans; bot additions; bulk message deletion; emoji/sticker changes; integrations; scheduled events; threads; stages; AutoMod rules; onboarding; and soundboard changes through Discord audit-log events.
 - Ignores the server owner, configured bot owner, the bot itself, and that server's Trusted list.
-- First confirmed event: 10-minute ban, automatic unban, then DM with that server's configured invite.
-- A later protected event by the same user on the same server: permanent ban.
+- Ordinary protected operations performed by an untrusted user (for example, creating/editing/deleting channels, categories or roles) trigger a 10-minute ban, automatic unban, then a DM with that server's configured invite.
+- A later ordinary protected operation by the same user on the same server triggers a permanent ban.
+- High-risk permission escalation and detected bot-permission sabotage are handled by the quarantine role instead of an ordinary ban. The `/nuke` trigger also assigns quarantine as configured.
 - A person's incident history on one server does not affect their status on another server.
 
 ## Nuke Watch and permission escalation monitoring
@@ -55,7 +57,7 @@ Commands that change settings require Administrator permission. Settings are iso
 - The message triggers `?Nuke`, `!Nuke`, `:Nuke`, and `/Nuke` activate the highest-alert watch for 15 minutes. The slash command is `/nuke` because Discord command names are lowercase.
 - The trigger itself does not ban anyone; it raises an alert and enables additional audit-event alerts. Repeated triggers extend the watch window.
 - Permission monitoring checks role creation/edits, member role grants, and channel permission overwrite changes for high-risk permissions such as Administrator, Manage Roles, Manage Channels, Ban Members, and Manage Webhooks.
-- Permission escalation alerts are sent even when Nuke Watch is not active. The existing Anti-Nuke policy still handles untrusted protected actions.
+- Permission escalation alerts are sent even when Nuke Watch is not active. Untrusted high-risk privilege escalation and verified attempts to reduce John-Bot's permissions are routed to quarantine, not to the ordinary ban flow.
 - Message keyword detection requires the privileged Message Content intent to be enabled in the Discord Developer Portal, as well as `Guild Messages` and `Message Content` intents in the bot code. Without it, slash `/nuke` and audit-log monitoring still work.
 
 ## Quarantine role
