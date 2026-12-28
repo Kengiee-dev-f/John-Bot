@@ -34,6 +34,11 @@ The bot owner ID is configured in source as the project owner. The server owner 
 - `/antinuke enable`
 - `/antinuke disable`
 - `/antinuke status`
+- `/anti set action:ChannelCreate limit:3 window:60`
+- `/anti add action:ChannelCreate amount:2`
+- `/anti remove action:ChannelCreate`
+- `/anti list`
+- `/anti status`
 - `/invite set url:https://...`
 - `/invite show`
 - `/help`
@@ -51,6 +56,16 @@ Commands that change settings require Administrator permission. Settings are iso
 - A later ordinary protected operation by the same user on the same server triggers a permanent ban.
 - High-risk permission escalation and detected bot-permission sabotage are handled by the quarantine role instead of an ordinary ban. The `/nuke` trigger also assigns quarantine as configured.
 - A person's incident history on one server does not affect their status on another server.
+
+## Per-action Anti thresholds and automatic Nuke burst detection
+
+- `/anti set action:ChannelCreate limit:3 window:60` allows up to 3 operations of that action in a rolling 60-second window; the next one triggers the existing temporary-ban / repeat permanent-ban flow.
+- `/anti add action:ChannelCreate amount:2` increases that action's configured allowance. A newly configured action starts at the added amount with a 60-second window.
+- `/anti remove action:ChannelCreate` removes the custom threshold and restores the previous immediate Anti-Nuke behavior for that action.
+- `/anti list` and `/anti status` show configured limits and protection state. Action names are Discord AuditLogEvent names such as `ChannelCreate`, `RoleDelete`, and `MemberBanAdd`.
+- Unconfigured actions retain the existing immediate punishment behavior, so adding this feature does not silently weaken existing protection.
+- Independently, 5 protected audit actions by the same untrusted actor within 10 seconds activate automatic highest-alert Nuke Watch and attempt quarantine. Different protected action types are counted together.
+- Automatic burst detection runs while Anti-Nuke is enabled; the server owner and Trusted users are exempt.
 
 ## Nuke Watch and permission escalation monitoring
 
