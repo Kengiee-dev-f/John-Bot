@@ -40,7 +40,7 @@ function removedPermissionNames(oldValue, newValue) {
 function permissionChanges(entry) {
   const found = [];
   for (const change of Array.isArray(entry.changes) ? entry.changes : []) {
-    if (change.key === "permissions" || change.key === "allow" || change.key === "deny") {
+    if (change.key === "permissions" || change.key === "allow") {
       found.push(...addedPermissionNames(change.old, change.new));
     }
   }
