@@ -1,4 +1,4 @@
-const { AuditLogEvent, Events } = require("discord.js");
+const { AuditLogEvent, Events, PermissionsBitField } = require("discord.js");
 const storage = require("./storage");
 
 const OWNER_USER_ID = "1191814686644117537";
@@ -124,6 +124,70 @@ async function resumePendingUnbans(client) {
   }
 }
 
+const QUARANTINE_ONLY_PERMISSIONS = [
+  "Administrator", "ManageGuild", "ManageRoles", "ManageChannels",
+  "ManageWebhooks", "BanMembers", "KickMembers", "ManageMessages",
+  "MentionEveryone", "ManageThreads", "ModerateMembers", "ManageEvents",
+  "ManageGuildExpressions",
+];
+
+function permissionMask(value) {
+  try {
+    if (typeof value === "bigint") return value;
+    if (typeof value === "number" || (typeof value === "string" && value)) return BigInt(value);
+  } catch {}
+  return 0n;
+}
+
+function addedHighRiskPermissions(oldValue, newValue) {
+  const added = permissionMask(newValue) & ~permissionMask(oldValue);
+  return QUARANTINE_ONLY_PERMISSIONS.filter(name => {
+    const flag = PermissionsBitField.Flags[name];
+    return flag !== undefined && (added & BigInt(flag)) !== 0n;
+  });
+}
+
+// Nuke Watch handles privilege escalation and bot sabotage through quarantine.
+async function isQuarantineOnlyAction(entry, guild) {
+  const changes = Array.isArray(entry.changes) ? entry.changes : [];
+
+  if (entry.action === AuditLogEvent.RoleCreate || entry.action === AuditLogEvent.RoleUpdate) {
+    const permissions = changes.find(change => change.key === "permissions");
+    if (permissions && addedHighRiskPermissions(permissions.old, permissions.new).length) return true;
+  }
+
+  if ([AuditLogEvent.ChannelOverwriteCreate, AuditLogEvent.ChannelOverwriteUpdate].includes(entry.action)) {
+    const allow = changes.find(change => change.key === "allow");
+    if (allow && addedHighRiskPermissions(allow.old, allow.new).length) return true;
+    const botMember = guild.members.cache.get(guild.client.user.id);
+    const overwriteId = entry.extra?.id || changes.find(change => change.key === "id")?.new;
+    if (overwriteId === guild.client.user.id || botMember?.roles.cache.has(overwriteId)) return true;
+  }
+
+  if (entry.action === AuditLogEvent.MemberRoleUpdate) {
+    const additions = changes.find(change => change.key === "$add");
+    if (Array.isArray(additions?.new)) {
+      for (const roleData of additions.new) {
+        const role = await guild.roles.fetch(roleData.id).catch(() => null);
+        if (role && QUARANTINE_ONLY_PERMISSIONS.some(name =>
+          role.permissions.has(PermissionsBitField.Flags[name]))) return true;
+      }
+    }
+    if (entry.targetId === guild.client.user.id &&
+        changes.some(change => change.key === "$remove" && Array.isArray(change.new) && change.new.length)) return true;
+  }
+
+  if (entry.action === AuditLogEvent.RoleDelete) {
+    const botMember = guild.members.cache.get(guild.client.user.id);
+    if (botMember?.roles.cache.has(entry.targetId)) return true;
+  }
+
+  if ([AuditLogEvent.MemberKick, AuditLogEvent.MemberBanAdd].includes(entry.action) &&
+      entry.targetId === guild.client.user.id) return true;
+
+  return false;
+}
+
 async function punish(guild, executorId, entry, config) {
   const record = await storage.getIncident(guild.id, executorId);
   const reason = `Untrusted executor performed ${actionName(entry.action)} (audit entry ${entry.id}).`;
@@ -180,6 +244,7 @@ async function onAuditLogEntry(entry, guild) {
 
   const config = await storage.getGuildConfig(guild.id);
   if (!config.antiNukeEnabled || config.trustedUserIds.includes(executorId)) return;
+  if (await isQuarantineOnlyAction(entry, guild)) return;
 
   const key = `${guild.id}:${executorId}`;
   if (activePunishments.has(key)) return;
