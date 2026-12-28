@@ -155,6 +155,9 @@ async function createBackupUnlocked(guild, options = {}) {
 }
 
 async function createBackup(guild, options = {}) {
+  if (restoreLocks.has(guild.id) && !options.allowDuringRestore) {
+    throw new Error("A restore is already running for this server; backup creation was skipped.");
+  }
   const previous = createQueues.get(guild.id) || Promise.resolve();
   const current = previous.catch(() => {}).then(() => createBackupUnlocked(guild, options));
   createQueues.set(guild.id, current);
@@ -208,7 +211,7 @@ async function restoreBackup(guild, number, options = {}) {
       throw new Error("Bot needs Administrator, or Manage Channels + Manage Roles + Manage Server, to restore this backup.");
     }
     if (!options.skipSafetySnapshot) {
-      await createBackup(guild, { automatic: true, reason: "pre-restore safety snapshot before restoring #" + number });
+      await createBackup(guild, { automatic: true, allowDuringRestore: true, reason: "pre-restore safety snapshot before restoring #" + number });
     }
 
     await guild.roles.fetch();
