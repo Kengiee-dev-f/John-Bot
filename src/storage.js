@@ -50,6 +50,11 @@ async function getGuildConfig(guildId) {
     configs.guilds[guildId] = {
       alertChannelId: null,
       trustedUserIds: [],
+      trustedRoleId: null,
+      trustedDelegates: [],
+      trustedDelegateRoleId: null,
+      staffUserIds: [],
+      staffRoleId: null,
       antiNukeEnabled: false,
       inviteUrl: null,
       quarantineRoleId: null,
@@ -57,8 +62,15 @@ async function getGuildConfig(guildId) {
     };
     await queueWrite("config");
   } else {
-    if (configs.guilds[guildId].quarantineRoleId === undefined) configs.guilds[guildId].quarantineRoleId = null;
-    if (!configs.guilds[guildId].antiLimits || typeof configs.guilds[guildId].antiLimits !== "object") {
+    const config = configs.guilds[guildId];
+    if (config.quarantineRoleId === undefined) config.quarantineRoleId = null;
+    if (!Array.isArray(config.trustedUserIds)) config.trustedUserIds = [];
+    if (config.trustedRoleId === undefined) config.trustedRoleId = null;
+    if (!Array.isArray(config.trustedDelegates)) config.trustedDelegates = [];
+    if (config.trustedDelegateRoleId === undefined) config.trustedDelegateRoleId = null;
+    if (!Array.isArray(config.staffUserIds)) config.staffUserIds = [];
+    if (config.staffRoleId === undefined) config.staffRoleId = null;
+    if (!config.antiLimits || typeof config.antiLimits !== "object") {
       configs.guilds[guildId].antiLimits = {};
       await queueWrite("config");
     }
