@@ -2,6 +2,7 @@ const { Client, GatewayIntentBits, Events } = require("discord.js");
 const config = require("./config");
 const storage = require("./storage");
 const { installAntiNuke } = require("./anti-nuke");
+const { installNukeWatch } = require("./nuke-watch");
 const { installCommands } = require("./commands");
 
 const client = new Client({
@@ -11,6 +12,7 @@ const client = new Client({
   ],
 });
 
+installNukeWatch(client);
 installAntiNuke(client);
 installCommands(client);
 
