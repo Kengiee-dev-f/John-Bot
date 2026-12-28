@@ -62,7 +62,7 @@ const ACTION_NAMES = new Map([
 
 const PROTECTED_ACTIONS = new Set([...ACTION_NAMES.keys()].filter(value => value !== undefined));
 const TEN_MINUTES = 10 * 60 * 1000;
-const activePunishments = new Set();
+const punishmentQueues = new Map();
 const unbanTimers = new Map();
 const seenAuditEntries = new Set();
 
@@ -257,15 +257,16 @@ async function onAuditLogEntry(entry, guild) {
   if (await isQuarantineOnlyAction(entry, guild)) return;
 
   const key = `${guild.id}:${executorId}`;
-  if (activePunishments.has(key)) return;
-  activePunishments.add(key);
+  const previous = punishmentQueues.get(key) || Promise.resolve();
+  const current = previous.catch(() => {}).then(() => punish(guild, executorId, entry, config));
+  punishmentQueues.set(key, current);
   try {
-    await punish(guild, executorId, entry, config);
+    await current;
   } catch (error) {
     console.error("[Anti-Nuke] Immediate response failed:", error);
     await sendAlert(guild, config, `⚠️ Response failed for ${executorId}. Check bot permissions, role hierarchy, and audit-log access.`);
   } finally {
-    activePunishments.delete(key);
+    if (punishmentQueues.get(key) === current) punishmentQueues.delete(key);
   }
 }
 
