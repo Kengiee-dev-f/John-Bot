@@ -17,7 +17,9 @@ Multi-server Discord bot. One running bot instance can protect multiple servers 
 3. Start the bot. Global slash commands register automatically; global command propagation can take some time.
 4. On each server, run `/setup`.
 5. Run `/alertchannel set` and choose that server's alert channel.
-6. Run `/trusted add` for every user who should be exempt on that server.
+6. Run `/trusted add` for users exempt from both Anti and Anti-Nuke, or `/trusted role` to trust everyone with a designated role.
+7. Optionally configure Staff with `/staff add` or `/staff role`; Staff bypasses configurable Anti thresholds but remains subject to Anti-Nuke.
+8. Optionally configure Trusted-add delegates with `/trusteddd add` or `/trusteddd role`; delegates may only use `/trusted add`.
 7. Optionally run `/invite set` to configure the invite sent after a temporary ban.
 8. Test carefully, then run `/antinuke enable` separately on the server where protection should be active.
 
@@ -31,6 +33,9 @@ The bot owner ID is configured in source as the project owner. The server owner 
 - `/trusted add user:@user`
 - `/trusted remove user:@user`
 - `/trusted list`
+- `/trusted role role:@role` — members with this role bypass Anti and Anti-Nuke
+- `/trusteddd add|remove|list|role` — delegate/revoke permission to use `/trusted add`
+- `/staff add|remove|list|role` — bypass Anti thresholds only, not Anti-Nuke
 - `/antinuke enable`
 - `/antinuke disable`
 - `/antinuke status`
@@ -51,7 +56,10 @@ Commands that change settings require Administrator permission. Settings are iso
 ## Current Anti-Nuke scope
 
 - Monitors server setting changes; channel/category creation, edits, deletion and permission overwrites; role creation, edits, deletion and member role changes; webhook and invite changes; kicks, prunes, bans and unbans; bot additions; bulk message deletion; emoji/sticker changes; integrations; scheduled events; threads; stages; AutoMod rules; onboarding; and soundboard changes through Discord audit-log events.
-- Ignores the server owner, configured bot owner, the bot itself, and that server's Trusted list.
+- Ignores the server owner, configured bot owner, the bot itself, and that server's Trusted users/role.
+- Staff users/role bypass configurable per-action Anti thresholds only. They are still subject to Anti-Nuke bans, permission-escalation quarantine, and automatic Nuke burst detection.
+- Trusted users/role bypass both Anti and Anti-Nuke.
+- Trusted-add delegates can only use `/trusted add`; delegation itself does not grant protection.
 - Ordinary protected operations performed by an untrusted user (for example, creating/editing/deleting channels, categories or roles) trigger a 10-minute ban, automatic unban, then a DM with that server's configured invite.
 - A later ordinary protected operation by the same user on the same server triggers a permanent ban.
 - High-risk permission escalation and detected bot-permission sabotage are handled by the quarantine role instead of an ordinary ban. The `/nuke` trigger also assigns quarantine as configured.
