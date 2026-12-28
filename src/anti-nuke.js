@@ -154,9 +154,19 @@ async function isQuarantineOnlyAction(entry, guild) {
   if (entry.action === AuditLogEvent.RoleCreate || entry.action === AuditLogEvent.RoleUpdate) {
     const permissions = changes.find(change => change.key === "permissions");
     if (permissions && addedHighRiskPermissions(permissions.old, permissions.new).length) return true;
+    if (entry.action === AuditLogEvent.RoleUpdate && permissions) {
+      const botMember = guild.members.cache.get(guild.client.user.id);
+      if (botMember?.roles.cache.has(entry.targetId)) {
+        const removed = permissionMask(permissions.old) & ~permissionMask(permissions.new);
+        if (QUARANTINE_ONLY_PERMISSIONS.some(name => {
+          const flag = PermissionsBitField.Flags[name];
+          return flag !== undefined && (removed & BigInt(flag)) !== 0n;
+        })) return true;
+      }
+    }
   }
 
-  if ([AuditLogEvent.ChannelOverwriteCreate, AuditLogEvent.ChannelOverwriteUpdate].includes(entry.action)) {
+  if ([AuditLogEvent.ChannelOverwriteCreate, AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteDelete].includes(entry.action)) {
     const allow = changes.find(change => change.key === "allow");
     if (allow && addedHighRiskPermissions(allow.old, allow.new).length) return true;
     const botMember = guild.members.cache.get(guild.client.user.id);
