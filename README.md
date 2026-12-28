@@ -43,7 +43,7 @@ Commands that change settings require Administrator permission. Settings are iso
 
 ## Current Anti-Nuke scope
 
-- Monitors channel/category creation, edits, and deletion through Discord audit-log events.
+- Monitors server setting changes; channel/category creation, edits, deletion and permission overwrites; role creation, edits, deletion and member role changes; webhook and invite changes; kicks, prunes, bans and unbans; bot additions; bulk message deletion; emoji/sticker changes; integrations; scheduled events; threads; stages; AutoMod rules; onboarding; and soundboard changes through Discord audit-log events.
 - Ignores the server owner, configured bot owner, the bot itself, and that server's Trusted list.
 - First confirmed event: 10-minute ban, automatic unban, then DM with that server's configured invite.
 - A later protected event by the same user on the same server: permanent ban.
