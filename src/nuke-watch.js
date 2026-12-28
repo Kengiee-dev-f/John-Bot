@@ -108,7 +108,7 @@ async function inspectAuditEntry(entry, guild) {
     const role = entry.targetId ? await guild.roles.fetch(entry.targetId).catch(() => null) : null;
     if (role) {
       const risky = HIGH_RISK_PERMISSIONS.filter(name => role.permissions.has(PermissionsBitField.Flags[name]));
-      if (entry.action === AuditLogEvent.RoleCreate || risky.length) {
+      if (entry.action === AuditLogEvent.RoleCreate) {
         escalations = escalations.concat(risky.map(name => `${role.name}: ${name}`));
       }
     }
