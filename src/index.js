@@ -4,6 +4,7 @@ const storage = require("./storage");
 const { installAntiNuke } = require("./anti-nuke");
 const { installNukeWatch } = require("./nuke-watch");
 const { installCommands } = require("./commands");
+const backup = require("./backup");
 
 const client = new Client({
   intents: [
@@ -17,6 +18,7 @@ const client = new Client({
 installNukeWatch(client);
 installAntiNuke(client);
 installCommands(client);
+backup.startBackupScheduler(client);
 
 client.once(Events.ClientReady, async readyClient => {
   await storage.ensureReady();
