@@ -104,6 +104,15 @@ async function inspectAuditEntry(entry, guild) {
     executorId === guild.client.user.id || config.trustedUserIds.includes(executorId);
 
   let escalations = permissionChanges(entry);
+  if (entry.action === AuditLogEvent.RoleCreate || entry.action === AuditLogEvent.RoleUpdate) {
+    const role = entry.targetId ? await guild.roles.fetch(entry.targetId).catch(() => null) : null;
+    if (role) {
+      const risky = HIGH_RISK_PERMISSIONS.filter(name => role.permissions.has(PermissionsBitField.Flags[name]));
+      if (entry.action === AuditLogEvent.RoleCreate || risky.length) {
+        escalations = escalations.concat(risky.map(name => `${role.name}: ${name}`));
+      }
+    }
+  }
   if (entry.action === AuditLogEvent.MemberRoleUpdate) {
     escalations = escalations.concat(await addedRoleNames(entry, guild));
   }
@@ -127,7 +136,7 @@ async function inspectAuditEntry(entry, guild) {
 function installNukeWatch(client) {
   client.on(Events.MessageCreate, message => {
     if (!message.guild || message.author.bot) return;
-    if (/(?:^|\\s)[?!:]nuke\\b/i.test(message.content)) {
+    if (/(?:^|\\s)[/?!:]nuke\\b/i.test(message.content)) {
       void activateWatch(message.guild, "message keyword (?Nuke / !Nuke / :Nuke)", message.author.id)
         .catch(error => console.error("[Nuke-Watch] Trigger failed:", error));
     }
