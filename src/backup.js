@@ -35,6 +35,7 @@ async function listBackups(guildId) {
         number: parsed.number,
         createdAt: parsed.createdAt,
         automatic: Boolean(parsed.automatic),
+        reason: parsed.reason || "unknown",
         summary: parsed.summary || {},
       });
     } catch (error) {
@@ -225,7 +226,7 @@ async function restoreBackup(guild, number, options = {}) {
     const everyone = snapshot.roles.find(role => role.id === guild.id);
     if (everyone) {
       await guild.roles.everyone.edit({
-        permissions: BigInt(everyone.permissions), name: everyone.name,
+        permissions: BigInt(everyone.permissions),
       }, "John-Bot: restore @everyone from backup");
     }
 
@@ -305,6 +306,18 @@ async function restoreBackup(guild, number, options = {}) {
     }
 
     await restoreGuildSettings(guild, snapshot, channelMap);
+
+    // Keep John-Bot configuration references valid if deleted Discord objects
+    // had to be recreated with new IDs during rollback.
+    const botConfig = await storage.getGuildConfig(guild.id);
+    for (const field of ["quarantineRoleId", "trustedRoleId", "staffRoleId", "trustedDelegateRoleId"]) {
+      if (botConfig[field] && roleMap.has(botConfig[field])) botConfig[field] = roleMap.get(botConfig[field]);
+    }
+    if (botConfig.alertChannelId && channelMap.has(botConfig.alertChannelId)) {
+      botConfig.alertChannelId = channelMap.get(botConfig.alertChannelId);
+    }
+    await storage.saveGuildConfig(guild.id, botConfig);
+
     await storage.recordBackupRestore(guild.id, {
       backupNumber: number, restoredAt: new Date().toISOString(),
       automatic: Boolean(options.automatic), reason: options.reason || "manual restore",
@@ -321,7 +334,9 @@ async function restoreBackup(guild, number, options = {}) {
 async function restoreLatestBackup(guild, reason = "automatic Nuke detection") {
   const backups = await listBackups(guild.id);
   if (!backups.length) throw new Error("No backup exists for this server. Create one with /backup create.");
-  return restoreBackup(guild, backups[0].number, { automatic: true, reason });
+  const latest = backups.find(item => !String(item.reason).startsWith("pre-restore safety snapshot"));
+  if (!latest) throw new Error("No usable pre-incident backup exists for this server.");
+  return restoreBackup(guild, latest.number, { automatic: true, reason });
 }
 
 function startBackupScheduler(client) {
