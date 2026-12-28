@@ -109,7 +109,7 @@ async function handleCommand(interaction) {
     "/antinuke enable|disable|status — control protection",
     "/invite set|show — configure rejoin invite",
     "/botinfo — bot information",
-  ].join("\\n"));
+  ].join("\n"));
 }
 
 async function registerCommands(client) {
