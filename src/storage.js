@@ -55,6 +55,8 @@ async function getGuildConfig(guildId) {
       quarantineRoleId: null,
     };
     await queueWrite("config");
+  } else if (configs.guilds[guildId].quarantineRoleId === undefined) {
+    configs.guilds[guildId].quarantineRoleId = null;
   }
   return configs.guilds[guildId];
 }
