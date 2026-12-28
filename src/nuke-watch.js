@@ -203,7 +203,7 @@ async function inspectAuditEntry(entry, guild) {
 function installNukeWatch(client) {
   client.on(Events.MessageCreate, message => {
     if (!message.guild || message.author.bot) return;
-    if (/(?:^|\\s)[/?!:]nuke\\b/i.test(message.content)) {
+    if (/(?:^|\s)[/?!:]nuke\b/i.test(message.content)) {
       void activateWatch(message.guild, "message keyword (?Nuke / !Nuke / :Nuke)", message.author.id)
         .catch(error => console.error("[Nuke-Watch] Trigger failed:", error));
     }
