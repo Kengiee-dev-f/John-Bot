@@ -31,6 +31,11 @@ const definitions = [
     .addSubcommand(s => s.setName("set").setDescription("Set invite URL")
       .addStringOption(o => o.setName("url").setDescription("Permanent or reusable invite URL").setRequired(true)))
     .addSubcommand(s => s.setName("show").setDescription("Show configured invite URL"))),
+  adminOnly(new SlashCommandBuilder().setName("quarantinerole").setDescription("Configure the role assigned to suspected attackers")
+    .addSubcommand(s => s.setName("add").setDescription("Set the quarantine role")
+      .addRoleOption(o => o.setName("role").setDescription("Role to assign to flagged members").setRequired(true)))
+    .addSubcommand(s => s.setName("remove").setDescription("Disable quarantine role assignment"))
+    .addSubcommand(s => s.setName("list").setDescription("Show the configured quarantine role"))),
   new SlashCommandBuilder().setName("nuke").setDescription("Activate highest-alert Nuke Watch monitoring"),
   new SlashCommandBuilder().setName("botinfo").setDescription("Show John-Bot information"),
   new SlashCommandBuilder().setName("help").setDescription("Show John-Bot commands"),
@@ -103,6 +108,27 @@ async function handleCommand(interaction) {
     }
     return reply(interaction, config.inviteUrl || "No invite configured.");
   }
+  if (command === "quarantinerole") {
+    if (sub === "add") {
+      const role = interaction.options.getRole("role", true);
+      const dangerous = ["Administrator", "ManageGuild", "ManageRoles", "ManageChannels", "ManageWebhooks", "BanMembers", "KickMembers", "ManageMessages", "MentionEveryone", "ManageThreads", "ModerateMembers", "ManageEvents", "ManageGuildExpressions"]
+        .filter(name => role.permissions.has(PermissionFlagsBits[name]));
+      if (dangerous.length) return reply(interaction, `⛔ This role has dangerous permissions: ${dangerous.join(", ")}. Remove them before configuring it.`);
+      const botMember = await interaction.guild.members.fetchMe();
+      if (!botMember.permissions.has(PermissionFlagsBits.ManageRoles) || botMember.roles.highest.comparePositionTo(role) <= 0) {
+        return reply(interaction, "The bot needs Manage Roles and its highest role must be above the quarantine role.");
+      }
+      config.quarantineRoleId = role.id;
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, `🔒 Quarantine role set to <@&${role.id}>. Keep this role below the bot's highest role and give it no dangerous permissions.`);
+    }
+    if (sub === "remove") {
+      config.quarantineRoleId = null;
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, "Quarantine role assignment disabled.");
+    }
+    return reply(interaction, config.quarantineRoleId ? `Configured quarantine role: <@&${config.quarantineRoleId}>` : "No quarantine role configured. Use /quarantinerole add.");
+  }
   if (command === "nuke") return reply(interaction, "Nuke Watch is activated by the monitoring module.");
   if (command === "botinfo") return reply(interaction, `John-Bot 2.0\nOwner ID: ${OWNER_USER_ID}\nThis server: ${interaction.guild.name}`);
   if (command === "help") return reply(interaction, [
@@ -112,6 +138,7 @@ async function handleCommand(interaction) {
     "/antinuke enable|disable|status — control protection",
     "/invite set|show — configure rejoin invite",
     "/nuke — activate highest-alert monitoring for 15 minutes",
+    "/quarantinerole add|remove|list — configure quarantine role",
     "/botinfo — bot information",
   ].join("\n"));
 }
