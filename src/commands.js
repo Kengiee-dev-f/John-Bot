@@ -185,8 +185,10 @@ async function handleCommand(interaction) {
     }
     if (sub === "list") {
       const items = await backup.listBackups(interaction.guildId);
+      const shown = items.slice(0, 15);
       return reply(interaction, items.length
-        ? items.map(item => "#" + item.number + " — " + item.createdAt + (item.automatic ? " (automatic)" : " (manual)") + " — " + item.summary.channels + " channels / " + item.summary.roles + " roles — " + item.reason).join("\n")
+        ? "Showing newest " + shown.length + " of " + items.length + " backup(s):\\n" +
+          shown.map(item => "#" + item.number + " — " + item.createdAt + (item.automatic ? " (automatic)" : " (manual)") + " — " + item.summary.channels + " channels / " + item.summary.roles + " roles — " + item.reason).join("\n")
         : "No backups exist yet. Use /backup create.");
     }
     if (sub === "inspect") {
