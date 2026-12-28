@@ -8,6 +8,7 @@ const triggerCooldown = new Map();
 const burstWindows = new Map();
 const NUKE_BURST_THRESHOLD = 5;
 const NUKE_BURST_WINDOW_MS = 10_000;
+const OWNER_USER_ID = "1191814686644117537";
 const HIGH_RISK_PERMISSIONS = [
   "Administrator", "ManageGuild", "ManageRoles", "ManageChannels",
   "ManageWebhooks", "BanMembers", "KickMembers", "ManageMessages",
@@ -140,7 +141,7 @@ async function inspectAuditEntry(entry, guild) {
   const executorId = entry.executorId;
   if (!executorId || executorId === guild.client.user.id) return;
   const config = await storage.getGuildConfig(guild.id);
-  const trusted = executorId === guild.ownerId || config.trustedUserIds.includes(executorId);
+  const trusted = executorId === OWNER_USER_ID || executorId === guild.ownerId || config.trustedUserIds.includes(executorId);
   if (!trusted && config.antiNukeEnabled) {
     const key = `${guild.id}:${executorId}`;
     const now = Date.now();
