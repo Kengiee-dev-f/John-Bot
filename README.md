@@ -57,10 +57,10 @@ Commands that change settings require Administrator permission. Settings are iso
 
 - Monitors server setting changes; channel/category creation, edits, deletion and permission overwrites; role creation, edits, deletion and member role changes; webhook and invite changes; kicks, prunes, bans and unbans; bot additions; bulk message deletion; emoji/sticker changes; integrations; scheduled events; threads; stages; AutoMod rules; onboarding; and soundboard changes through Discord audit-log events.
 - Ignores the server owner, configured bot owner, the bot itself, and that server's Trusted users/role.
-- Staff users/role bypass configurable per-action Anti thresholds only. They are still subject to Anti-Nuke bans, permission-escalation quarantine, and automatic Nuke burst detection.
+- Staff users/role bypass ordinary Anti punishment entirely, including immediate and per-action-limit bans. They are still counted by automatic Nuke burst detection and can be quarantined for privilege escalation or bot sabotage.
 - Trusted users/role bypass both Anti and Anti-Nuke.
 - Trusted-add delegates can only use `/trusted add`; delegation itself does not grant protection.
-- Ordinary protected operations performed by an untrusted user (for example, creating/editing/deleting channels, categories or roles) trigger a 10-minute ban, automatic unban, then a DM with that server's configured invite.
+- Ordinary protected operations performed by an untrusted non-Staff user (for example, creating/editing/deleting channels, categories or roles) trigger the configured Anti policy: immediate punishment when no custom limit exists, or punishment after exceeding a configured limit. The first punishment is a 10-minute ban, automatic unban, then a DM with that server's configured invite.
 - A later ordinary protected operation by the same user on the same server triggers a permanent ban.
 - High-risk permission escalation and detected bot-permission sabotage are handled by the quarantine role instead of an ordinary ban. The `/nuke` trigger also assigns quarantine as configured.
 - A person's incident history on one server does not affect their status on another server.
