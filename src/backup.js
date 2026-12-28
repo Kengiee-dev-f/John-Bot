@@ -5,7 +5,6 @@ const storage = require("./storage");
 
 const BACKUP_DIR = path.join(process.cwd(), "data", "backups");
 const BACKUP_INTERVAL_MS = 30 * 60 * 1000;
-const MAX_BACKUPS_PER_GUILD = 20;
 const FORMAT_VERSION = 1;
 const restoreLocks = new Map();
 const schedulerTimers = new Map();
@@ -149,10 +148,6 @@ async function createBackup(guild, options = {}) {
   const temp = file + ".tmp";
   await fs.writeFile(temp, JSON.stringify(snapshot, null, 2), "utf8");
   await fs.rename(temp, file);
-  const all = await listBackups(guild.id);
-  for (const old of all.slice(MAX_BACKUPS_PER_GUILD)) {
-    await fs.unlink(backupPath(guild.id, old.number)).catch(() => {});
-  }
   console.log("[Backup] Saved guild " + guild.id + " snapshot #" + number +
     " (" + snapshot.summary.channels + " channels, " + snapshot.summary.roles + " roles).");
   return snapshot;
