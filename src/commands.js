@@ -41,6 +41,7 @@ async function reply(interaction, content) {
 }
 
 async function handleCommand(interaction) {
+  if (interaction.commandName === "nuke") return; // Nuke Watch handles this trigger for every member.
   if (!interaction.inGuild()) return reply(interaction, "This command can only be used inside a server.");
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) && interaction.user.id !== OWNER_USER_ID) {
     return reply(interaction, "You need Administrator permission to manage John-Bot on this server.");
