@@ -2,15 +2,13 @@
   "name": "john-bot",
   "version": "2.0.0",
   "private": true,
-  "description": "A clean-slate Discord bot.",
+  "description": "A clean-slate Discord bot with defensive Anti-Nuke protection.",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "check": "node --check src/index.js && node --check src/config.js"
+    "check": "node --check src/index.js && node --check src/config.js && node --check src/anti-nuke.js"
   },
-  "engines": {
-    "node": ">=22"
-  },
+  "engines": { "node": ">=22" },
   "dependencies": {
     "discord.js": "^14.24.2",
     "dotenv": "^16.4.7"
