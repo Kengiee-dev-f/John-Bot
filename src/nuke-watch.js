@@ -1,11 +1,13 @@
 const { Events, AuditLogEvent, PermissionsBitField } = require("discord.js");
 const storage = require("./storage");
 const { PROTECTED_ACTIONS } = require("./anti-nuke");
+const backup = require("./backup");
 
 const WATCH_DURATION_MS = 15 * 60 * 1000;
 const watchUntil = new Map();
 const triggerCooldown = new Map();
 const burstWindows = new Map();
+const automaticRestoreCooldown = new Map();
 const NUKE_BURST_THRESHOLD = 5;
 const NUKE_BURST_WINDOW_MS = 10_000;
 const OWNER_USER_ID = "1191814686644117537";
@@ -153,7 +155,19 @@ async function inspectAuditEntry(entry, guild) {
     burstWindows.set(key, recent);
     if (recent.length >= NUKE_BURST_THRESHOLD) {
       burstWindows.delete(key);
-      await activateWatch(guild, `automatic Nuke burst: ${NUKE_BURST_THRESHOLD} protected actions within 10 seconds`, executorId);
+      const reason = `automatic Nuke burst: ${NUKE_BURST_THRESHOLD} protected actions within 10 seconds`;
+      await activateWatch(guild, reason, executorId);
+      const lastRestore = automaticRestoreCooldown.get(guild.id) || 0;
+      if (Date.now() - lastRestore > 120_000) {
+        automaticRestoreCooldown.set(guild.id, Date.now());
+        try {
+          const restored = await backup.restoreLatestBackup(guild, reason);
+          await sendGuildAlert(guild, `🧯 **AUTOMATIC BACKUP RESTORE COMPLETED**\\nRestored snapshot #${restored.number} from ${restored.createdAt}.\\nAll supported server-configuration changes made after that snapshot were reverted, including legitimate changes. Messages and chat history are not restored.`);
+        } catch (error) {
+          console.error("[Nuke-Watch] Automatic backup restore failed:", error);
+          await sendGuildAlert(guild, `🚨 **AUTOMATIC BACKUP RESTORE FAILED**\\nReason: ${error.message}\\nCreate/check backups with /backup list and verify the bot's permissions and persistent data storage.`);
+        }
+      }
     }
     if (burstWindows.size > 5000) {
       const oldestKey = burstWindows.keys().next().value;
