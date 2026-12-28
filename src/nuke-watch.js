@@ -6,18 +6,9 @@ const WATCH_DURATION_MS = 15 * 60 * 1000;
 const watchUntil = new Map();
 const triggerCooldown = new Map();
 const HIGH_RISK_PERMISSIONS = [
-  "Administrator",
-  "ManageGuild",
-  "ManageRoles",
-  "ManageChannels",
-  "ManageWebhooks",
-  "BanMembers",
-  "KickMembers",
-  "ManageMessages",
-  "MentionEveryone",
-  "ManageThreads",
-  "ModerateMembers",
-  "ManageEvents",
+  "Administrator", "ManageGuild", "ManageRoles", "ManageChannels",
+  "ManageWebhooks", "BanMembers", "KickMembers", "ManageMessages",
+  "MentionEveryone", "ManageThreads", "ModerateMembers", "ManageEvents",
   "ManageGuildExpressions",
 ];
 
@@ -30,34 +21,34 @@ function toBigInt(value) {
   return 0n;
 }
 
-function addedPermissionNames(oldValue, newValue) {
-  const added = toBigInt(newValue) & ~toBigInt(oldValue);
-  if (added === 0n) return [];
+function permissionNames(mask) {
+  const bits = toBigInt(mask);
   return HIGH_RISK_PERMISSIONS.filter(name => {
     const bit = PermissionsBitField.Flags[name];
-    return bit !== undefined && (added & BigInt(bit)) !== 0n;
+    return bit !== undefined && (bits & BigInt(bit)) !== 0n;
   });
 }
 
+function addedPermissionNames(oldValue, newValue) {
+  return permissionNames(toBigInt(newValue) & ~toBigInt(oldValue));
+}
+
+function removedPermissionNames(oldValue, newValue) {
+  return permissionNames(toBigInt(oldValue) & ~toBigInt(newValue));
+}
+
 function permissionChanges(entry) {
-  const changes = Array.isArray(entry.changes) ? entry.changes : [];
   const found = [];
-  for (const change of changes) {
-    if (change.key === "permissions") {
-      const names = addedPermissionNames(change.old, change.new);
-      if (names.length) found.push(...names);
-    }
-    if (change.key === "allow") {
-      const names = addedPermissionNames(change.old, change.new);
-      if (names.length) found.push(...names);
+  for (const change of Array.isArray(entry.changes) ? entry.changes : []) {
+    if (change.key === "permissions" || change.key === "allow") {
+      found.push(...addedPermissionNames(change.old, change.new));
     }
   }
   return [...new Set(found)];
 }
 
 async function addedRoleNames(entry, guild) {
-  const changes = Array.isArray(entry.changes) ? entry.changes : [];
-  const addChange = changes.find(change => change.key === "$add");
+  const addChange = (entry.changes || []).find(change => change.key === "$add");
   if (!Array.isArray(addChange?.new)) return [];
   const names = [];
   for (const roleData of addChange.new) {
@@ -80,18 +71,54 @@ async function sendGuildAlert(guild, content) {
   }
 }
 
+async function quarantineMember(guild, userId, reason) {
+  if (!userId || userId === guild.client.user.id) return false;
+  const config = await storage.getGuildConfig(guild.id);
+  if (!config.quarantineRoleId) {
+    await sendGuildAlert(guild, `⚠️ Quarantine role is not configured. Could not assign quarantine to ${userId}. Reason: ${reason}`);
+    return false;
+  }
+
+  const role = await guild.roles.fetch(config.quarantineRoleId).catch(() => null);
+  if (!role) {
+    await sendGuildAlert(guild, "⚠️ Configured quarantine role no longer exists. Run /quarantinerole add again.");
+    return false;
+  }
+  const riskyRolePerms = HIGH_RISK_PERMISSIONS.filter(name => role.permissions.has(PermissionsBitField.Flags[name]));
+  if (riskyRolePerms.length) {
+    await sendGuildAlert(guild, `⛔ Quarantine role **${role.name}** has dangerous permissions (${riskyRolePerms.join(", ")}). It was NOT assigned. Remove those permissions first.`);
+    return false;
+  }
+
+  const botMember = await guild.members.fetchMe().catch(() => null);
+  if (!botMember?.permissions.has(PermissionsBitField.Flags.ManageRoles) ||
+      botMember.roles.highest.comparePositionTo(role) <= 0) {
+    await sendGuildAlert(guild, "⚠️ Cannot assign quarantine role: bot needs Manage Roles and its highest role must be above the quarantine role.");
+    return false;
+  }
+
+  const member = await guild.members.fetch(userId).catch(() => null);
+  if (!member || member.id === guild.ownerId) {
+    await sendGuildAlert(guild, `⚠️ Could not quarantine ${userId}; member is unavailable or is the server owner. Reason: ${reason}`);
+    return false;
+  }
+  if (member.roles.cache.has(role.id)) return true;
+
+  await member.roles.add(role, `John-Bot Quarantine: ${reason}`);
+  await sendGuildAlert(guild, `🔒 **QUARANTINE ROLE ASSIGNED**\nMember: <@${userId}> (${userId})\nRole: <@&${role.id}>\nReason: ${reason}`);
+  return true;
+}
+
 async function activateWatch(guild, source, actorId) {
   const now = Date.now();
-  const previous = watchUntil.get(guild.id) || 0;
-  watchUntil.set(guild.id, Math.max(previous, now + WATCH_DURATION_MS));
-  const remaining = Math.ceil((watchUntil.get(guild.id) - now) / 60000);
-  const cooldownKey = guild.id;
-  const lastTrigger = triggerCooldown.get(cooldownKey) || 0;
+  watchUntil.set(guild.id, Math.max(watchUntil.get(guild.id) || 0, now + WATCH_DURATION_MS));
+  await quarantineMember(guild, actorId, `Triggered highest-alert Nuke Watch: ${source}`);
+  const lastTrigger = triggerCooldown.get(guild.id) || 0;
   if (now - lastTrigger < 10_000) return;
-  triggerCooldown.set(cooldownKey, now);
+  triggerCooldown.set(guild.id, now);
   await sendGuildAlert(
     guild,
-    `🚨 **NUKE WATCH: HIGHEST ALERT**\nTrigger: ${source}\nTriggered by: ${actorId ? `<@${actorId}> (${actorId})` : "unknown"}\nEnhanced monitoring active for at least ${remaining} minute(s). This trigger does not itself issue a ban.`
+    `🚨 **NUKE WATCH: HIGHEST ALERT**\nTrigger: ${source}\nTriggered by: ${actorId ? `<@${actorId}> (${actorId})` : "unknown"}\nEnhanced monitoring active for 15 minutes. The trigger itself does not issue a ban.`
   );
   console.warn(`[Nuke-Watch] Highest alert activated in guild ${guild.id} by ${actorId || "unknown"}`);
 }
@@ -99,11 +126,15 @@ async function activateWatch(guild, source, actorId) {
 async function inspectAuditEntry(entry, guild) {
   if (!PROTECTED_ACTIONS.has(entry.action)) return;
   const executorId = entry.executorId;
+  if (!executorId || executorId === guild.client.user.id) return;
   const config = await storage.getGuildConfig(guild.id);
-  const trusted = !executorId || executorId === guild.ownerId ||
-    executorId === guild.client.user.id || config.trustedUserIds.includes(executorId);
-
+  const trusted = executorId === guild.ownerId || config.trustedUserIds.includes(executorId);
+  const botId = guild.client.user.id;
+  const botMember = guild.members.cache.get(botId);
   let escalations = permissionChanges(entry);
+  let botSabotage = false;
+  let sabotageReason = "";
+
   if (entry.action === AuditLogEvent.RoleCreate || entry.action === AuditLogEvent.RoleUpdate) {
     const role = entry.targetId ? await guild.roles.fetch(entry.targetId).catch(() => null) : null;
     if (role) {
@@ -111,24 +142,60 @@ async function inspectAuditEntry(entry, guild) {
       if (entry.action === AuditLogEvent.RoleCreate) {
         escalations = escalations.concat(risky.map(name => `${role.name}: ${name}`));
       }
+      const botHasRole = botMember?.roles.cache.has(role.id);
+      if (botHasRole) {
+        for (const change of entry.changes || []) {
+          if (change.key === "permissions") {
+            const removed = removedPermissionNames(change.old, change.new);
+            if (removed.length) {
+              botSabotage = true;
+              sabotageReason = `Reduced permissions on a role held by John-Bot: ${removed.join(", ")}`;
+            }
+          }
+        }
+      }
     }
   }
+
   if (entry.action === AuditLogEvent.MemberRoleUpdate) {
     escalations = escalations.concat(await addedRoleNames(entry, guild));
+    if (entry.targetId === botId) {
+      const removed = (entry.changes || []).find(change => change.key === "$remove");
+      if (Array.isArray(removed?.new) && removed.new.length) {
+        botSabotage = true;
+        sabotageReason = `Removed role(s) from John-Bot: ${removed.new.map(role => role.name || role.id).join(", ")}`;
+      }
+    }
+  }
+
+  if ((entry.action === AuditLogEvent.MemberKick || entry.action === AuditLogEvent.MemberBanAdd) &&
+      entry.targetId === botId) {
+    botSabotage = true;
+    sabotageReason = entry.action === AuditLogEvent.MemberKick ? "Attempted to kick John-Bot" : "Attempted to ban John-Bot";
+  }
+
+  if (entry.action === AuditLogEvent.RoleDelete && botMember?.roles.cache.has(entry.targetId)) {
+    botSabotage = true;
+    sabotageReason = "Deleted a role currently held by John-Bot";
   }
 
   if (escalations.length) {
     await sendGuildAlert(
       guild,
-      `⚠️ **PERMISSION ESCALATION DETECTED**\nActor: ${executorId ? `<@${executorId}> (${executorId})` : "unknown"}\nTarget: ${entry.targetId || "unknown"}\nNew high-risk access: ${escalations.join("; ")}\nActor status: ${trusted ? "Trusted / exempt from automatic punishment" : "NOT TRUSTED — Anti-Nuke policy applies"}\nAudit action: ${entry.action}`
+      `⚠️ **PERMISSION ESCALATION DETECTED**\nActor: <@${executorId}> (${executorId})\nTarget: ${entry.targetId || "unknown"}\nNew high-risk access: ${escalations.join("; ")}\nActor status: ${trusted ? "Trusted / exempt from automatic Anti-Nuke punishment" : "NOT TRUSTED — Anti-Nuke policy applies"}\nAudit action: ${entry.action}`
     );
+    if (!trusted) await quarantineMember(guild, executorId, `Attempted privilege escalation: ${escalations.join(", ")}`);
   }
 
-  const activeUntil = watchUntil.get(guild.id) || 0;
-  if (activeUntil > Date.now()) {
+  if (botSabotage) {
+    await sendGuildAlert(guild, `🚨 **BOT SABOTAGE DETECTED**\nActor: <@${executorId}> (${executorId})\nDetails: ${sabotageReason}\nThe bot will attempt to quarantine the actor while it still has access to this server.`);
+    await quarantineMember(guild, executorId, sabotageReason);
+  }
+
+  if ((watchUntil.get(guild.id) || 0) > Date.now()) {
     await sendGuildAlert(
       guild,
-      `🔎 **NUKE WATCH EVENT**\nActor: ${executorId || "unknown"}\nAction: ${entry.action}\nTarget: ${entry.targetId || "unknown"}\n${escalations.length ? `Permission escalation: ${escalations.join(", ")}` : "No high-risk permission increase identified."}`
+      `🔎 **NUKE WATCH EVENT**\nActor: ${executorId}\nAction: ${entry.action}\nTarget: ${entry.targetId || "unknown"}\n${escalations.length ? `Permission escalation: ${escalations.join(", ")}` : "No high-risk permission increase identified."}`
     );
   }
 }
