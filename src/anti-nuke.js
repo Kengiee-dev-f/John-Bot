@@ -96,7 +96,7 @@ async function punish(guild, executorId, entry, config) {
     deleteMessageSeconds: 0,
   });
   scheduleUnban(guild.client, record);
-  await sendAlert(guild, config, `🛡️ <@${executorId}> received a 10-minute ban. ${reason}`.replace("<@$", "<@"));
+  await sendAlert(guild, config, `🛡️ <@${executorId}> received a 10-minute ban. ${reason}`);
 }
 
 async function onAuditLogEntry(entry, guild) {
