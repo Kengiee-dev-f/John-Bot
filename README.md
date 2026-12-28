@@ -8,7 +8,8 @@ Multi-server Discord bot. One running bot instance can protect multiple servers 
 - Discord bot application and token
 - Bot permissions: View Audit Log, Ban Members, and Send Messages in the configured alert channel
 - The bot must have a role high enough to ban the relevant members
-- Keep the hosting provider's `data/` directory persistent
+- Keep the hosting provider's `data/` directory persistent; backup snapshots are stored under `data/backups/<guild-id>/`.
+- Bot needs Administrator for the most reliable full restore, or at minimum Manage Channels and Manage Roles plus access to server settings. Role hierarchy and Discord-managed objects can still limit restoration.
 
 ## Setup
 
@@ -46,6 +47,11 @@ The bot owner ID is configured in source as the project owner. The server owner 
 - `/anti status`
 - `/invite set url:https://...`
 - `/invite show`
+- `/backup create` — create a manual full configuration snapshot
+- `/backup list` — list numbered backups
+- `/backup inspect number:<number>` — inspect a snapshot
+- `/backup restore number:<number>` — restore a selected snapshot; creates a safety snapshot first
+- `/server save` — owner-only manual snapshot command
 - `/help`
 - `/nuke` — activate highest-alert monitoring for 15 minutes
 - `/quarantinerole add|remove|list` — configure the quarantine role
@@ -75,6 +81,19 @@ Commands that change settings require Administrator permission. Settings are iso
 - Independently, 5 protected audit actions by the same untrusted actor within 10 seconds activate automatic highest-alert Nuke Watch and attempt quarantine. Different protected action types are counted together.
 - Automatic burst detection runs while Anti-Nuke is enabled; the server owner and Trusted users are exempt.
 
+## Server configuration backups and rollback
+
+- The bot creates an initial snapshot when it first starts on a server, then creates a new automatic snapshot every 30 minutes. A new server also receives an initial snapshot when the bot joins.
+- Backups are numbered per server, timestamped, and stored as JSON under the persistent `data/backups/<guild-id>/` directory. They are separate for each server.
+- Each snapshot includes server settings supported by the backup module, roles and role permissions/order, channels and categories, channel types and supported channel settings, parent/category relationships, and channel/category permission overwrites.
+- Messages and chat history are never saved.
+- `/backup create`, `/backup list`, `/backup inspect`, and `/backup restore` manage snapshots. `/server save` is restricted to the configured bot owner.
+- On automatic Nuke burst detection (5 protected audit actions by one untrusted actor within 10 seconds), Nuke Watch activates and immediately attempts to restore the newest pre-incident backup without asking for confirmation. It reverts supported configuration changes made after that snapshot, including legitimate changes.
+- A safety snapshot of the live server is saved before every restore. Safety snapshots are excluded from automatic Nuke restore selection so a damaged post-attack state does not become the next automatic restore target.
+- Discord-managed/integration roles, threads, messages, some advanced server features and objects Discord does not permit the bot to recreate may not be recoverable. If a deleted role or channel must be recreated, Discord assigns a new ID; John-Bot updates its own saved role/channel references where possible.
+- A restore is destructive: channels and roles absent from the selected snapshot are deleted. This intentionally removes post-backup legitimate changes too. Run manual restores only when you intend to return the server to that exact snapshot.
+- Backups require persistent host storage. If FadeHost's `data/` directory is ephemeral or wiped on redeploy, local snapshots are lost. Keep persistent storage enabled and verify backups with `/backup list`.
+
 ## Nuke Watch and permission escalation monitoring
 
 - The message triggers `?Nuke`, `!Nuke`, `:Nuke`, and `/Nuke` activate the highest-alert watch for 15 minutes. The slash command is `/nuke` because Discord command names are lowercase.
@@ -94,5 +113,5 @@ Commands that change settings require Administrator permission. Settings are iso
 
 Discord audit-log events are delivered after the underlying action. This is a rapid response mechanism, not prevention before Discord applies the original change. Discord permissions and role hierarchy can prevent bans or other actions. The bot cannot make itself impossible to remove. Local data can be lost if the hosting provider uses ephemeral storage.
 
-This version does not yet include automated configuration backups or rollback. Do not treat Anti-Nuke as a substitute for backups.
+Automatic configuration backups and rollback are implemented for the supported server settings listed above. They are not a substitute for checking persistent host storage and testing a restore on a separate server. Do not treat Anti-Nuke as a substitute for backups.
 Never commit `.env` or publish the bot token.
