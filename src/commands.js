@@ -31,6 +31,7 @@ const definitions = [
     .addSubcommand(s => s.setName("set").setDescription("Set invite URL")
       .addStringOption(o => o.setName("url").setDescription("Permanent or reusable invite URL").setRequired(true)))
     .addSubcommand(s => s.setName("show").setDescription("Show configured invite URL"))),
+  new SlashCommandBuilder().setName("nuke").setDescription("Activate highest-alert Nuke Watch monitoring"),
   new SlashCommandBuilder().setName("botinfo").setDescription("Show John-Bot information"),
   new SlashCommandBuilder().setName("help").setDescription("Show John-Bot commands"),
 ];
@@ -101,6 +102,7 @@ async function handleCommand(interaction) {
     }
     return reply(interaction, config.inviteUrl || "No invite configured.");
   }
+  if (command === "nuke") return reply(interaction, "Nuke Watch is activated by the monitoring module.");
   if (command === "botinfo") return reply(interaction, `John-Bot 2.0\nOwner ID: ${OWNER_USER_ID}\nThis server: ${interaction.guild.name}`);
   if (command === "help") return reply(interaction, [
     "/setup — initialize this server",
@@ -108,6 +110,7 @@ async function handleCommand(interaction) {
     "/trusted add|remove|list — manage trusted users",
     "/antinuke enable|disable|status — control protection",
     "/invite set|show — configure rejoin invite",
+    "/nuke — activate highest-alert monitoring for 15 minutes",
     "/botinfo — bot information",
   ].join("\n"));
 }
