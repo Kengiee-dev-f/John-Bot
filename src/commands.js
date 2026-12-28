@@ -84,7 +84,7 @@ async function handleCommand(interaction) {
   const command = interaction.commandName;
   const sub = interaction.options.getSubcommand(false);
 
-  const member = interaction.member;
+  const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const hasConfiguredRole = roleId => Boolean(roleId && member?.roles?.cache?.has(roleId));
   const isTrustedDelegate = config.trustedDelegates.includes(interaction.user.id) || hasConfiguredRole(config.trustedDelegateRoleId);
   if (!isAdmin && !(command === "trusted" && sub === "add" && isTrustedDelegate)) {
@@ -121,7 +121,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ <@${user.id}> was removed from this server's Trusted list.`);
     }
-    return reply(interaction, `Trusted users: ${config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}>`).join("\\n") : "none"}\\nTrusted role: ${config.trustedRoleId ? `<@&${config.trustedRoleId}>` : "not configured"}`);
+    return reply(interaction, `Trusted users: ${config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}>`).join("\n") : "none"}\\nTrusted role: ${config.trustedRoleId ? `<@&${config.trustedRoleId}>` : "not configured"}`);
   }
   if (command === "staff") {
     if (sub === "role") {
@@ -141,7 +141,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ <@${user.id}> removed from Staff.`);
     }
-    return reply(interaction, `Staff members: ${config.staffUserIds.length ? config.staffUserIds.map(id => `• <@${id}>`).join("\\n") : "none"}\\nStaff role: ${config.staffRoleId ? `<@&${config.staffRoleId}>` : "not configured"}`);
+    return reply(interaction, `Staff members: ${config.staffUserIds.length ? config.staffUserIds.map(id => `• <@${id}>`).join("\n") : "none"}\\nStaff role: ${config.staffRoleId ? `<@&${config.staffRoleId}>` : "not configured"}`);
   }
   if (command === "trusteddd") {
     if (sub === "role") {
@@ -161,7 +161,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ Trusted-add delegation removed from <@${user.id}>.`);
     }
-    return reply(interaction, `Trusted-add delegates: ${config.trustedDelegates.length ? config.trustedDelegates.map(id => `• <@${id}>`).join("\\n") : "none"}\\nDelegate role: ${config.trustedDelegateRoleId ? `<@&${config.trustedDelegateRoleId}>` : "not configured"}`);
+    return reply(interaction, `Trusted-add delegates: ${config.trustedDelegates.length ? config.trustedDelegates.map(id => `• <@${id}>`).join("\n") : "none"}\\nDelegate role: ${config.trustedDelegateRoleId ? `<@&${config.trustedDelegateRoleId}>` : "not configured"}`);
   }
   if (command === "anti") {
     if (sub === "set" || sub === "add" || sub === "remove") {
