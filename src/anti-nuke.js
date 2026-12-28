@@ -306,11 +306,13 @@ async function onAuditLogEntry(entry, guild) {
   if (isTrusted) return;
   if (await isQuarantineOnlyAction(entry, guild)) return;
 
-  // Staff bypasses only the configurable Anti thresholds. They remain subject
-  // to the Anti-Nuke response below and to automatic Nuke burst detection.
+  // Staff bypasses the ordinary Anti punishment system entirely.
+  // Nuke Watch has its own audit listener, so Staff still count toward automatic
+  // multi-action Nuke detection and remain subject to escalation/sabotage quarantine.
   const isStaff = config.staffUserIds.includes(executorId) ||
     Boolean(config.staffRoleId && executor?.roles.cache.has(config.staffRoleId));
-  const configuredLimit = isStaff ? null : config.antiLimits?.[String(entry.action)];
+  if (isStaff) return;
+  const configuredLimit = config.antiLimits?.[String(entry.action)];
   if (configuredLimit && Number.isInteger(configuredLimit.limit) && configuredLimit.limit > 0) {
     const windowMs = Math.max(1, Number(configuredLimit.windowSeconds) || 60) * 1000;
     const windowKey = `${guild.id}:${executorId}:${entry.action}`;
