@@ -148,6 +148,27 @@ function addedHighRiskPermissions(oldValue, newValue) {
 }
 
 // Nuke Watch handles privilege escalation and bot sabotage through quarantine.
+function overwriteReducesHighRiskAccess(entry) {
+  const changes = Array.isArray(entry.changes) ? entry.changes : [];
+  for (const change of changes) {
+    if (change.key === "allow") {
+      const removed = permissionMask(change.old) & ~permissionMask(change.new);
+      if (QUARANTINE_ONLY_PERMISSIONS.some(name => {
+        const flag = PermissionsBitField.Flags[name];
+        return flag !== undefined && (removed & BigInt(flag)) !== 0n;
+      })) return true;
+    }
+    if (change.key === "deny") {
+      const added = permissionMask(change.new) & ~permissionMask(change.old);
+      if (QUARANTINE_ONLY_PERMISSIONS.some(name => {
+        const flag = PermissionsBitField.Flags[name];
+        return flag !== undefined && (added & BigInt(flag)) !== 0n;
+      })) return true;
+    }
+  }
+  return false;
+}
+
 async function isQuarantineOnlyAction(entry, guild) {
   const changes = Array.isArray(entry.changes) ? entry.changes : [];
 
@@ -167,11 +188,10 @@ async function isQuarantineOnlyAction(entry, guild) {
   }
 
   if ([AuditLogEvent.ChannelOverwriteCreate, AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteDelete].includes(entry.action)) {
-    const allow = changes.find(change => change.key === "allow");
-    if (allow && addedHighRiskPermissions(allow.old, allow.new).length) return true;
     const botMember = guild.members.cache.get(guild.client.user.id);
     const overwriteId = entry.extra?.id || changes.find(change => change.key === "id")?.new;
-    if (overwriteId === guild.client.user.id || botMember?.roles.cache.has(overwriteId)) return true;
+    const affectsBot = overwriteId === guild.client.user.id || Boolean(botMember?.roles.cache.has(overwriteId));
+    if (affectsBot && overwriteReducesHighRiskAccess(entry)) return true;
   }
 
   if (entry.action === AuditLogEvent.MemberRoleUpdate) {
