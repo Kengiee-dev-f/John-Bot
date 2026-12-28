@@ -190,8 +190,10 @@ async function restoreBackup(guild, number, options = {}) {
     const snapshot = await readBackup(guild.id, number);
     const botMember = await guild.members.fetchMe();
     if (!botMember.permissions.has("Administrator") &&
-        (!botMember.permissions.has("ManageChannels") || !botMember.permissions.has("ManageRoles"))) {
-      throw new Error("Bot needs Administrator, or both Manage Channels and Manage Roles, to restore this backup.");
+        (!botMember.permissions.has("ManageChannels") ||
+         !botMember.permissions.has("ManageRoles") ||
+         !botMember.permissions.has("ManageGuild"))) {
+      throw new Error("Bot needs Administrator, or Manage Channels + Manage Roles + Manage Server, to restore this backup.");
     }
     if (!options.skipSafetySnapshot) {
       await createBackup(guild, { automatic: true, reason: "pre-restore safety snapshot before restoring #" + number });
@@ -263,9 +265,9 @@ async function restoreBackup(guild, number, options = {}) {
     }
 
     // Delete every post-snapshot non-thread channel, including legitimate changes.
-    const savedChannelIds = new Set(snapshot.channels.map(c => c.id));
+    const restoredChannelIds = new Set([...channelMap.values()]);
     for (const channel of [...guild.channels.cache.values()]) {
-      if (channel.isThread?.() || savedChannelIds.has(channel.id)) continue;
+      if (channel.isThread?.() || restoredChannelIds.has(channel.id)) continue;
       await channel.delete("John-Bot: remove channel absent from selected backup").catch(error => {
         console.warn("[Backup] Could not delete post-backup channel:", channel.name, error.message);
       });
