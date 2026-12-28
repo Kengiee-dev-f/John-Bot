@@ -94,9 +94,21 @@ async function processUnban(guild, record) {
   } catch (error) {
     console.error(`[Anti-Nuke] Unban failed for ${record.userId}:`, error);
     const config = await storage.getGuildConfig(record.guildId);
-    await sendAlert(guild, config, `⚠️ Automatic unban failed for ${record.userId}. Check permissions and role hierarchy.`);
+    if (error.code === 10026) {
+      // The member was already unbanned manually; close the pending incident timer.
+      record.unbanAt = null;
+      await storage.saveIncident(record.guildId, record.userId, record);
+      await sendAlert(guild, config, `The temporary ban for ${record.userId} was already lifted; pending unban cleared.`);
+    } else {
+      // Keep retrying transient Discord/API failures instead of silently losing the unban.
+      record.unbanAt = Date.now() + 60_000;
+      await storage.saveIncident(record.guildId, record.userId, record);
+      scheduleUnban(guild.client, record);
+      await sendAlert(guild, config, `⚠️ Automatic unban failed for ${record.userId}; retry scheduled in 60 seconds. Check permissions and role hierarchy.`);
+    }
   } finally {
-    unbanTimers.delete(`${record.guildId}:${record.userId}`);
+    const key = `${record.guildId}:${record.userId}`;
+    if (!record.unbanAt || record.unbanAt <= Date.now()) unbanTimers.delete(key);
   }
 }
 
@@ -231,6 +243,7 @@ async function punish(guild, executorId, entry, config) {
     record.unbanAt = null;
     record.lastReason = reason;
     await storage.saveIncident(guild.id, executorId, record);
+    scheduleUnban(guild.client, record); // Clears any timer left from the first temporary ban.
     await sendAlert(guild, config, `🚨 Permanent ban: ${executorId}. ${reason}`);
     return;
   }
