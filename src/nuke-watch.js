@@ -37,6 +37,15 @@ function removedPermissionNames(oldValue, newValue) {
   return permissionNames(toBigInt(oldValue) & ~toBigInt(newValue));
 }
 
+function overwriteReducesBotAccess(entry) {
+  const changes = Array.isArray(entry.changes) ? entry.changes : [];
+  for (const change of changes) {
+    if (change.key === "allow" && removedPermissionNames(change.old, change.new).length) return true;
+    if (change.key === "deny" && addedPermissionNames(change.old, change.new).length) return true;
+  }
+  return false;
+}
+
 function permissionChanges(entry) {
   const found = [];
   for (const change of Array.isArray(entry.changes) ? entry.changes : []) {
@@ -160,9 +169,9 @@ async function inspectAuditEntry(entry, guild) {
   if ([AuditLogEvent.ChannelOverwriteCreate, AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteDelete].includes(entry.action)) {
     const overwriteId = entry.extra?.id || (entry.changes || []).find(change => change.key === "id")?.new;
     const botRoleIds = botMember ? new Set(botMember.roles.cache.keys()) : new Set();
-    if (overwriteId === botId || botRoleIds.has(overwriteId)) {
+    if ((overwriteId === botId || botRoleIds.has(overwriteId)) && overwriteReducesBotAccess(entry)) {
       botSabotage = true;
-      sabotageReason = "Changed or removed a channel permission overwrite affecting John-Bot or one of its roles";
+      sabotageReason = "Reduced channel permissions affecting John-Bot or one of its roles";
     }
   }
 
