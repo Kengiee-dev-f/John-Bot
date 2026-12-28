@@ -6,7 +6,7 @@ const CONFIG_FILE = path.join(DATA_DIR, "guild-config.json");
 const STATE_FILE = path.join(DATA_DIR, "anti-nuke-state.json");
 
 let configs = { guilds: {} };
-let state = { incidents: {} };
+let state = { incidents: {}, backupRestores: {} };
 let ready;
 let configQueue = Promise.resolve();
 let stateQueue = Promise.resolve();
@@ -27,6 +27,7 @@ async function load() {
   try {
     const parsed = JSON.parse(await fs.readFile(STATE_FILE, "utf8"));
     if (parsed && parsed.incidents) state = parsed;
+    if (!state.backupRestores) state.backupRestores = {};
   } catch (error) { if (error.code !== "ENOENT") throw error; }
 }
 
@@ -100,4 +101,18 @@ async function getPendingIncidents() {
   return Object.values(state.incidents).filter(record => record.unbanAt);
 }
 
-module.exports = { ensureReady, getGuildConfig, saveGuildConfig, getIncident, saveIncident, getPendingIncidents };
+async function recordBackupRestore(guildId, record) {
+  await ensureReady();
+  state.backupRestores[guildId] = record;
+  await queueWrite("state");
+}
+
+async function getBackupRestore(guildId) {
+  await ensureReady();
+  return state.backupRestores[guildId] || null;
+}
+
+module.exports = {
+  ensureReady, getGuildConfig, saveGuildConfig, getIncident, saveIncident,
+  getPendingIncidents, recordBackupRestore, getBackupRestore,
+};
