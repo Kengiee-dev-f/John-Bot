@@ -53,10 +53,15 @@ async function getGuildConfig(guildId) {
       antiNukeEnabled: false,
       inviteUrl: null,
       quarantineRoleId: null,
+      antiLimits: {},
     };
     await queueWrite("config");
-  } else if (configs.guilds[guildId].quarantineRoleId === undefined) {
-    configs.guilds[guildId].quarantineRoleId = null;
+  } else {
+    if (configs.guilds[guildId].quarantineRoleId === undefined) configs.guilds[guildId].quarantineRoleId = null;
+    if (!configs.guilds[guildId].antiLimits || typeof configs.guilds[guildId].antiLimits !== "object") {
+      configs.guilds[guildId].antiLimits = {};
+      await queueWrite("config");
+    }
   }
   return configs.guilds[guildId];
 }
