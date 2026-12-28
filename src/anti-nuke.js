@@ -13,6 +13,7 @@ const TEN_MINUTES = 10 * 60 * 1000;
 
 let state = { users: {} };
 let writeQueue = Promise.resolve();
+let stateReady;
 const activePunishments = new Set();
 const unbanTimers = new Map();
 
@@ -136,6 +137,7 @@ async function punish(guild, executorId, entry) {
 }
 
 async function onAuditLogEntry(entry, guild) {
+  await stateReady;
   if (process.env.ANTI_NUKE_ENABLED !== "true") return;
   if (!PROTECTED_ACTIONS.has(entry.action)) return;
 
@@ -159,10 +161,12 @@ async function onAuditLogEntry(entry, guild) {
 }
 
 function installAntiNuke(client) {
-  loadState()
-    .then(() => resumePendingUnbans(client))
-    .catch(error => console.error("[Anti-Nuke] State initialization failed:", error));
+  stateReady = loadState();
+  stateReady.catch(error => console.error("[Anti-Nuke] State initialization failed:", error));
 
+  client.once(Events.ClientReady, () => {
+    void stateReady.then(() => resumePendingUnbans(client));
+  });
   client.on(Events.GuildAuditLogEntryCreate, (entry, guild) => {
     void onAuditLogEntry(entry, guild);
   });
