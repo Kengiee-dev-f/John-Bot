@@ -2,28 +2,80 @@ const { AuditLogEvent, Events } = require("discord.js");
 const storage = require("./storage");
 
 const OWNER_USER_ID = "1191814686644117537";
-const PROTECTED_ACTIONS = new Set([
-  AuditLogEvent.ChannelCreate,
-  AuditLogEvent.ChannelUpdate,
-  AuditLogEvent.ChannelDelete,
+
+// These actions represent server structure, permissions, access, integrations,
+// moderation authority, and other high-impact changes.
+const ACTION_NAMES = new Map([
+  [AuditLogEvent.GuildUpdate, "server settings change"],
+  [AuditLogEvent.ChannelCreate, "channel/category creation"],
+  [AuditLogEvent.ChannelUpdate, "channel/category edit"],
+  [AuditLogEvent.ChannelDelete, "channel/category deletion"],
+  [AuditLogEvent.ChannelOverwriteCreate, "channel permission overwrite creation"],
+  [AuditLogEvent.ChannelOverwriteUpdate, "channel permission overwrite edit"],
+  [AuditLogEvent.ChannelOverwriteDelete, "channel permission overwrite deletion"],
+  [AuditLogEvent.RoleCreate, "role creation"],
+  [AuditLogEvent.RoleUpdate, "role edit / permission change"],
+  [AuditLogEvent.RoleDelete, "role deletion"],
+  [AuditLogEvent.MemberRoleUpdate, "member role assignment/removal"],
+  [AuditLogEvent.WebhookCreate, "webhook creation"],
+  [AuditLogEvent.WebhookUpdate, "webhook edit"],
+  [AuditLogEvent.WebhookDelete, "webhook deletion"],
+  [AuditLogEvent.InviteCreate, "invite creation"],
+  [AuditLogEvent.InviteUpdate, "invite edit"],
+  [AuditLogEvent.InviteDelete, "invite deletion"],
+  [AuditLogEvent.MemberKick, "member kick"],
+  [AuditLogEvent.MemberPrune, "member prune"],
+  [AuditLogEvent.MemberBanAdd, "member ban"],
+  [AuditLogEvent.MemberBanRemove, "member unban"],
+  [AuditLogEvent.BotAdd, "bot addition"],
+  [AuditLogEvent.MessageBulkDelete, "bulk message deletion"],
+  [AuditLogEvent.EmojiCreate, "emoji creation"],
+  [AuditLogEvent.EmojiUpdate, "emoji edit"],
+  [AuditLogEvent.EmojiDelete, "emoji deletion"],
+  [AuditLogEvent.StickerCreate, "sticker creation"],
+  [AuditLogEvent.StickerUpdate, "sticker edit"],
+  [AuditLogEvent.StickerDelete, "sticker deletion"],
+  [AuditLogEvent.IntegrationCreate, "integration creation"],
+  [AuditLogEvent.IntegrationUpdate, "integration edit"],
+  [AuditLogEvent.IntegrationDelete, "integration deletion"],
+  [AuditLogEvent.GuildScheduledEventCreate, "scheduled event creation"],
+  [AuditLogEvent.GuildScheduledEventUpdate, "scheduled event edit"],
+  [AuditLogEvent.GuildScheduledEventDelete, "scheduled event deletion"],
+  [AuditLogEvent.ThreadCreate, "thread creation"],
+  [AuditLogEvent.ThreadUpdate, "thread edit"],
+  [AuditLogEvent.ThreadDelete, "thread deletion"],
+  [AuditLogEvent.StageInstanceCreate, "stage instance creation"],
+  [AuditLogEvent.StageInstanceUpdate, "stage instance edit"],
+  [AuditLogEvent.StageInstanceDelete, "stage instance deletion"],
+  [AuditLogEvent.AutoModerationRuleCreate, "AutoMod rule creation"],
+  [AuditLogEvent.AutoModerationRuleUpdate, "AutoMod rule edit"],
+  [AuditLogEvent.AutoModerationRuleDelete, "AutoMod rule deletion"],
+  [AuditLogEvent.OnboardingCreate, "server onboarding creation"],
+  [AuditLogEvent.OnboardingUpdate, "server onboarding edit"],
+  [AuditLogEvent.OnboardingPromptCreate, "onboarding prompt creation"],
+  [AuditLogEvent.OnboardingPromptUpdate, "onboarding prompt edit"],
+  [AuditLogEvent.OnboardingPromptDelete, "onboarding prompt deletion"],
+  [AuditLogEvent.SoundboardSoundCreate, "soundboard sound creation"],
+  [AuditLogEvent.SoundboardSoundUpdate, "soundboard sound edit"],
+  [AuditLogEvent.SoundboardSoundDelete, "soundboard sound deletion"],
 ]);
+
+const PROTECTED_ACTIONS = new Set([...ACTION_NAMES.keys()].filter(value => value !== undefined));
 const TEN_MINUTES = 10 * 60 * 1000;
 const activePunishments = new Set();
 const unbanTimers = new Map();
 const seenAuditEntries = new Set();
 
 function actionName(action) {
-  if (action === AuditLogEvent.ChannelCreate) return "channel/category creation";
-  if (action === AuditLogEvent.ChannelUpdate) return "channel/category edit";
-  if (action === AuditLogEvent.ChannelDelete) return "channel/category deletion";
-  return "protected channel action";
+  return ACTION_NAMES.get(action) || "protected server action";
 }
 
 async function sendAlert(guild, config, content) {
   if (!config.alertChannelId) return;
   const channel = await guild.channels.fetch(config.alertChannelId).catch(() => null);
   if (channel?.isTextBased()) {
-    await channel.send({ content }).catch(error => console.error("[Anti-Nuke] Alert failed:", error));
+    await channel.send({ content, allowedMentions: { parse: [] } })
+      .catch(error => console.error("[Anti-Nuke] Alert failed:", error));
   }
 }
 
@@ -38,11 +90,13 @@ async function processUnban(guild, record) {
       const user = await guild.client.users.fetch(record.userId).catch(() => null);
       await user?.send(`Your 10-minute temporary ban from **${guild.name}** has expired. Rejoin: ${config.inviteUrl}`).catch(() => null);
     }
-    await sendAlert(guild, config, `The 10-minute ban for <@${record.userId}> expired; unban processed.`);
+    await sendAlert(guild, config, `The 10-minute ban for ${record.userId} expired; unban processed.`);
   } catch (error) {
     console.error(`[Anti-Nuke] Unban failed for ${record.userId}:`, error);
     const config = await storage.getGuildConfig(record.guildId);
-    await sendAlert(guild, config, `⚠️ Automatic unban failed for <@${record.userId}>. Check permissions and role hierarchy.`);
+    await sendAlert(guild, config, `⚠️ Automatic unban failed for ${record.userId}. Check permissions and role hierarchy.`);
+  } finally {
+    unbanTimers.delete(`${record.guildId}:${record.userId}`);
   }
 }
 
@@ -83,36 +137,50 @@ async function punish(guild, executorId, entry, config) {
     record.unbanAt = null;
     record.lastReason = reason;
     await storage.saveIncident(guild.id, executorId, record);
-    await sendAlert(guild, config, `🚨 Permanent ban: <@${executorId}>. ${reason}`);
+    await sendAlert(guild, config, `🚨 Permanent ban: ${executorId}. ${reason}`);
     return;
   }
 
+  // Save the intended expiry before the API call so a restart can recover it.
+  // If the ban request fails, clear the expiry and do not leave a false pending unban.
   record.occurrences = 1;
   record.unbanAt = Date.now() + TEN_MINUTES;
   record.lastReason = reason;
   await storage.saveIncident(guild.id, executorId, record);
-  await guild.members.ban(executorId, {
-    reason: `John-Bot Anti-Nuke: first incident, 10-minute ban. ${reason}`,
-    deleteMessageSeconds: 0,
-  });
+
+  try {
+    await guild.members.ban(executorId, {
+      reason: `John-Bot Anti-Nuke: first incident, 10-minute ban. ${reason}`,
+      deleteMessageSeconds: 0,
+    });
+  } catch (error) {
+    record.unbanAt = null;
+    record.occurrences = 0;
+    await storage.saveIncident(guild.id, executorId, record);
+    throw error;
+  }
+
   scheduleUnban(guild.client, record);
-  await sendAlert(guild, config, `🛡️ <@${executorId}> received a 10-minute ban. ${reason}`);
+  await sendAlert(guild, config, `🛡️ ${executorId} received a 10-minute ban. ${reason}`);
 }
 
 async function onAuditLogEntry(entry, guild) {
   await storage.ensureReady();
   if (!PROTECTED_ACTIONS.has(entry.action)) return;
-  if (seenAuditEntries.has(entry.id)) return;
+  if (!entry.id || seenAuditEntries.has(entry.id)) return;
   seenAuditEntries.add(entry.id);
-  if (seenAuditEntries.size > 5000) seenAuditEntries.clear();
+  if (seenAuditEntries.size > 10000) {
+    const oldest = seenAuditEntries.values().next().value;
+    if (oldest) seenAuditEntries.delete(oldest);
+  }
 
   const executorId = entry.executorId;
-  if (!executorId || executorId === guild.client.user.id || executorId === OWNER_USER_ID || executorId === guild.ownerId) return;
+  if (!executorId || executorId === guild.client.user.id ||
+      executorId === OWNER_USER_ID || executorId === guild.ownerId) return;
 
   const config = await storage.getGuildConfig(guild.id);
   if (!config.antiNukeEnabled || config.trustedUserIds.includes(executorId)) return;
 
-  // Audit-log events arrive after Discord applies the underlying action.
   const key = `${guild.id}:${executorId}`;
   if (activePunishments.has(key)) return;
   activePunishments.add(key);
@@ -120,7 +188,7 @@ async function onAuditLogEntry(entry, guild) {
     await punish(guild, executorId, entry, config);
   } catch (error) {
     console.error("[Anti-Nuke] Immediate response failed:", error);
-    await sendAlert(guild, config, `⚠️ Response failed for <@${executorId}>. Check bot permissions and role hierarchy.`);
+    await sendAlert(guild, config, `⚠️ Response failed for ${executorId}. Check bot permissions, role hierarchy, and audit-log access.`);
   } finally {
     activePunishments.delete(key);
   }
@@ -135,4 +203,4 @@ function installAntiNuke(client) {
   });
 }
 
-module.exports = { installAntiNuke };
+module.exports = { installAntiNuke, PROTECTED_ACTIONS };
