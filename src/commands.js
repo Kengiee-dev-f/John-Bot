@@ -7,6 +7,7 @@ const {
   Routes,
 } = require("discord.js");
 const storage = require("./storage");
+const { resolveAction, actionName } = require("./anti-nuke");
 
 const OWNER_USER_ID = "1191814686644117537";
 const adminOnly = command => command; // Runtime checks allow the configured bot owner even without server Administrator.
@@ -23,6 +24,18 @@ const definitions = [
     .addSubcommand(s => s.setName("remove").setDescription("Remove a trusted user")
       .addUserOption(o => o.setName("user").setDescription("User to untrust").setRequired(true)))
     .addSubcommand(s => s.setName("list").setDescription("List trusted users"))),
+  adminOnly(new SlashCommandBuilder().setName("anti").setDescription("Configure per-action Anti thresholds")
+    .addSubcommand(s => s.setName("set").setDescription("Set an action limit and rolling window")
+      .addStringOption(o => o.setName("action").setDescription("Audit action, e.g. ChannelCreate").setRequired(true))
+      .addIntegerOption(o => o.setName("limit").setDescription("Allowed actions in the window").setMinValue(1).setMaxValue(100).setRequired(true))
+      .addIntegerOption(o => o.setName("window").setDescription("Rolling window in seconds").setMinValue(1).setMaxValue(3600).setRequired(true)))
+    .addSubcommand(s => s.setName("add").setDescription("Increase an action allowance")
+      .addStringOption(o => o.setName("action").setDescription("Audit action, e.g. ChannelCreate").setRequired(true))
+      .addIntegerOption(o => o.setName("amount").setDescription("Amount to add").setMinValue(1).setMaxValue(100).setRequired(true)))
+    .addSubcommand(s => s.setName("remove").setDescription("Remove a custom action limit")
+      .addStringOption(o => o.setName("action").setDescription("Audit action, e.g. ChannelCreate").setRequired(true)))
+    .addSubcommand(s => s.setName("list").setDescription("List configured action limits"))
+    .addSubcommand(s => s.setName("status").setDescription("Show Anti and Nuke thresholds"))),
   adminOnly(new SlashCommandBuilder().setName("antinuke").setDescription("Control Anti-Nuke on this server")
     .addSubcommand(s => s.setName("enable").setDescription("Enable protection"))
     .addSubcommand(s => s.setName("disable").setDescription("Disable protection"))
@@ -82,6 +95,40 @@ async function handleCommand(interaction) {
     }
     return reply(interaction, config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}> (${id})`).join("\n") : "Trusted list is empty. The server owner and bot owner are always exempt.");
   }
+  if (command === "anti") {
+    if (sub === "set" || sub === "add" || sub === "remove") {
+      const actionInput = interaction.options.getString("action", true);
+      const action = resolveAction(actionInput);
+      if (action === null) return reply(interaction, "Unknown or unsupported action. Use an AuditLogEvent name such as ChannelCreate, RoleDelete, or MemberBanAdd.");
+      const key = String(action);
+      config.antiLimits ||= {};
+      if (sub === "set") {
+        const limit = interaction.options.getInteger("limit", true);
+        const windowSeconds = interaction.options.getInteger("window", true);
+        config.antiLimits[key] = { limit, windowSeconds };
+        await storage.saveGuildConfig(interaction.guildId, config);
+        return reply(interaction, `Anti limit for **${actionName(action)}** set to ${limit} action(s) per ${windowSeconds} second(s).`);
+      }
+      if (sub === "add") {
+        const amount = interaction.options.getInteger("amount", true);
+        const current = config.antiLimits[key] || { limit: 0, windowSeconds: 60 };
+        current.limit += amount;
+        config.antiLimits[key] = current;
+        await storage.saveGuildConfig(interaction.guildId, config);
+        return reply(interaction, `Allowed limit for **${actionName(action)}** increased by ${amount}; new limit: ${current.limit} per ${current.windowSeconds} second(s).`);
+      }
+      delete config.antiLimits[key];
+      await storage.saveGuildConfig(interaction.guildId, config);
+      return reply(interaction, `Custom Anti limit removed for **${actionName(action)}**. Previous immediate protection restored.`);
+    }
+    if (sub === "list") {
+      const entries = Object.entries(config.antiLimits || {});
+      return reply(interaction, entries.length
+        ? entries.map(([action, value]) => `• ${actionName(Number(action))}: ${value.limit} / ${value.windowSeconds}s`).join("\n")
+        : "No custom per-action limits. Existing immediate Anti-Nuke behavior remains active.");
+    }
+    return reply(interaction, `Anti-Nuke: **${config.antiNukeEnabled ? "ENABLED" : "DISABLED"}**\nCustom per-action limits: ${Object.keys(config.antiLimits || {}).length}\nAutomatic Nuke burst: 5 protected actions / 10 seconds (untrusted actor).`);
+  }
   if (command === "antinuke") {
     if (sub === "enable") {
       if (!config.alertChannelId) return reply(interaction, "Set an alert channel first with /alertchannel set.");
@@ -136,6 +183,7 @@ async function handleCommand(interaction) {
     "/alertchannel set|show — configure alerts",
     "/trusted add|remove|list — manage trusted users",
     "/antinuke enable|disable|status — control protection",
+    "/anti set|add|remove|list|status — configure per-action limits",
     "/invite set|show — configure rejoin invite",
     "/nuke — activate highest-alert monitoring for 15 minutes",
     "/quarantinerole add|remove|list — configure quarantine role",
