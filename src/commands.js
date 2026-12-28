@@ -136,7 +136,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ <@${user.id}> was removed from this server's Trusted list.`);
     }
-    return reply(interaction, `Trusted users: ${config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}>`).join("\n") : "none"}\\nTrusted role: ${config.trustedRoleId ? `<@&${config.trustedRoleId}>` : "not configured"}`);
+    return reply(interaction, `Trusted users: ${config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}>`).join("\n") : "none"}\nTrusted role: ${config.trustedRoleId ? `<@&${config.trustedRoleId}>` : "not configured"}`);
   }
   if (command === "staff") {
     if (sub === "role") {
@@ -156,7 +156,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ <@${user.id}> removed from Staff.`);
     }
-    return reply(interaction, `Staff members: ${config.staffUserIds.length ? config.staffUserIds.map(id => `• <@${id}>`).join("\n") : "none"}\\nStaff role: ${config.staffRoleId ? `<@&${config.staffRoleId}>` : "not configured"}`);
+    return reply(interaction, `Staff members: ${config.staffUserIds.length ? config.staffUserIds.map(id => `• <@${id}>`).join("\n") : "none"}\nStaff role: ${config.staffRoleId ? `<@&${config.staffRoleId}>` : "not configured"}`);
   }
   if (command === "trusteddd") {
     if (sub === "role") {
@@ -176,7 +176,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ Trusted-add delegation removed from <@${user.id}>.`);
     }
-    return reply(interaction, `Trusted-add delegates: ${config.trustedDelegates.length ? config.trustedDelegates.map(id => `• <@${id}>`).join("\n") : "none"}\\nDelegate role: ${config.trustedDelegateRoleId ? `<@&${config.trustedDelegateRoleId}>` : "not configured"}`);
+    return reply(interaction, `Trusted-add delegates: ${config.trustedDelegates.length ? config.trustedDelegates.map(id => `• <@${id}>`).join("\n") : "none"}\nDelegate role: ${config.trustedDelegateRoleId ? `<@&${config.trustedDelegateRoleId}>` : "not configured"}`);
   }
   if (command === "backup") {
     if (sub === "create") {
@@ -186,14 +186,14 @@ async function handleCommand(interaction) {
     if (sub === "list") {
       const items = await backup.listBackups(interaction.guildId);
       return reply(interaction, items.length
-        ? items.map(item => "#" + item.number + " — " + item.createdAt + (item.automatic ? " (automatic)" : " (manual)") + " — " + item.summary.channels + " channels / " + item.summary.roles + " roles — " + item.reason).join("\\n")
+        ? items.map(item => "#" + item.number + " — " + item.createdAt + (item.automatic ? " (automatic)" : " (manual)") + " — " + item.summary.channels + " channels / " + item.summary.roles + " roles — " + item.reason).join("\n")
         : "No backups exist yet. Use /backup create.");
     }
     if (sub === "inspect") {
       const number = interaction.options.getInteger("number", true);
       const item = await backup.readBackup(interaction.guildId, number).catch(() => null);
       if (!item) return reply(interaction, "Backup #" + number + " was not found or is unreadable.");
-      return reply(interaction, "Backup #" + number + "\\nCreated: " + item.createdAt + "\\nType: " + (item.automatic ? "automatic" : "manual") + "\\nReason: " + item.reason + "\\nRoles: " + item.summary.roles + "\\nChannels: " + item.summary.channels + "\\nCategories: " + item.summary.categories + "\\nPermission overwrites: " + item.summary.permissionOverwrites + "\\nMessages/history: not saved.");
+      return reply(interaction, "Backup #" + number + "\nCreated: " + item.createdAt + "\nType: " + (item.automatic ? "automatic" : "manual") + "\nReason: " + item.reason + "\nRoles: " + item.summary.roles + "\nChannels: " + item.summary.channels + "\nCategories: " + item.summary.categories + "\nPermission overwrites: " + item.summary.permissionOverwrites + "\nMessages/history: not saved.");
     }
     if (sub === "restore") {
       const number = interaction.options.getInteger("number", true);
