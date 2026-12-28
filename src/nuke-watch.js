@@ -5,6 +5,9 @@ const { PROTECTED_ACTIONS } = require("./anti-nuke");
 const WATCH_DURATION_MS = 15 * 60 * 1000;
 const watchUntil = new Map();
 const triggerCooldown = new Map();
+const burstWindows = new Map();
+const NUKE_BURST_THRESHOLD = 5;
+const NUKE_BURST_WINDOW_MS = 10_000;
 const HIGH_RISK_PERMISSIONS = [
   "Administrator", "ManageGuild", "ManageRoles", "ManageChannels",
   "ManageWebhooks", "BanMembers", "KickMembers", "ManageMessages",
@@ -138,6 +141,21 @@ async function inspectAuditEntry(entry, guild) {
   if (!executorId || executorId === guild.client.user.id) return;
   const config = await storage.getGuildConfig(guild.id);
   const trusted = executorId === guild.ownerId || config.trustedUserIds.includes(executorId);
+  if (!trusted && config.antiNukeEnabled) {
+    const key = `${guild.id}:${executorId}`;
+    const now = Date.now();
+    const recent = (burstWindows.get(key) || []).filter(timestamp => now - timestamp < NUKE_BURST_WINDOW_MS);
+    recent.push(now);
+    burstWindows.set(key, recent);
+    if (recent.length >= NUKE_BURST_THRESHOLD) {
+      burstWindows.delete(key);
+      await activateWatch(guild, `automatic Nuke burst: ${NUKE_BURST_THRESHOLD} protected actions within 10 seconds`, executorId);
+    }
+    if (burstWindows.size > 5000) {
+      const oldestKey = burstWindows.keys().next().value;
+      if (oldestKey) burstWindows.delete(oldestKey);
+    }
+  }
   const botId = guild.client.user.id;
   const botMember = guild.members.cache.get(botId);
   let escalations = permissionChanges(entry);
