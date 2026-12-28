@@ -141,7 +141,10 @@ async function inspectAuditEntry(entry, guild) {
   const executorId = entry.executorId;
   if (!executorId || executorId === guild.client.user.id) return;
   const config = await storage.getGuildConfig(guild.id);
-  const trusted = executorId === OWNER_USER_ID || executorId === guild.ownerId || config.trustedUserIds.includes(executorId);
+  const executor = await guild.members.fetch(executorId).catch(() => null);
+  const trusted = executorId === OWNER_USER_ID || executorId === guild.ownerId ||
+    config.trustedUserIds.includes(executorId) ||
+    Boolean(config.trustedRoleId && executor?.roles.cache.has(config.trustedRoleId));
   if (!trusted && config.antiNukeEnabled) {
     const key = `${guild.id}:${executorId}`;
     const now = Date.now();
