@@ -4,6 +4,7 @@ const storage = require("./storage");
 const { installAntiNuke } = require("./anti-nuke");
 const { installNukeWatch } = require("./nuke-watch");
 const { installCommands } = require("./commands");
+const { installServerSetup } = require("./server-setup");
 const backup = require("./backup");
 
 const client = new Client({
@@ -18,6 +19,7 @@ const client = new Client({
 installNukeWatch(client);
 installAntiNuke(client);
 installCommands(client);
+installServerSetup(client);
 backup.startBackupScheduler(client);
 
 client.once(Events.ClientReady, async readyClient => {
