@@ -9,6 +9,7 @@ const {
 const storage = require("./storage");
 const { resolveAction, actionName } = require("./anti-nuke");
 const backup = require("./backup");
+const { setupGuild } = require("./server-setup");
 
 const OWNER_USER_ID = "1191814686644117537";
 const adminOnly = command => command; // Runtime checks allow the configured bot owner even without server Administrator.
@@ -107,7 +108,9 @@ async function handleCommand(interaction) {
   }
 
   if (command === "setup") {
-    return reply(interaction, "✅ John-Bot is initialized on this server. Settings are stored separately from every other server.");
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const result = await setupGuild(interaction.guild);
+    return interaction.editReply("✅ Server setup completed. Created: " + result.created + ", updated: " + result.updated + ", already correct: " + result.unchanged + ", channel-type conflicts: " + result.typeMismatch + ", errors: " + result.errors + ". Nothing was deleted.");
   }
   if (command === "alertchannel") {
     if (sub === "set") {
