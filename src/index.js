@@ -7,6 +7,7 @@ const {
 } = require("discord.js");
 const { saveEvidence } = require("./evidence");
 const { createInfractionModal, prepareInfraction } = require("./infraction");
+const { deliverToDmOrFallback } = require("./delivery");
 const { db } = require("./db");
 
 if (!process.env.DISCORD_TOKEN) {
@@ -47,11 +48,13 @@ client.on(Events.InteractionCreate, async interaction => {
           }).join("\n\n")
         : "You have not saved any evidence records yet.";
 
-      await interaction.reply({
-        content: description,
-        ephemeral: true,
-        allowedMentions: { parse: [] }
-      });
+      await interaction.deferReply({ ephemeral: true });
+      await deliverToDmOrFallback(
+        interaction,
+        { content: description, allowedMentions: { parse: [] } },
+        { content: description, allowedMentions: { parse: [] } },
+        "Your recent evidence logs were sent to your DMs."
+      );
       return;
     }
 
@@ -78,13 +81,23 @@ client.on(Events.InteractionCreate, async interaction => {
         ]
       };
 
-      await interaction.reply({
-        content: "Your evidence package is attached privately to this response.",
-        embeds: [embed],
-        files,
-        ephemeral: true,
-        allowedMentions: { parse: [] }
-      });
+      await interaction.deferReply({ ephemeral: true });
+      await deliverToDmOrFallback(
+        interaction,
+        {
+          content: "Your evidence package is attached below.",
+          embeds: [embed],
+          files,
+          allowedMentions: { parse: [] }
+        },
+        {
+          content: "Your evidence package could not be DM'd, so it is attached privately here.",
+          embeds: [embed],
+          files,
+          allowedMentions: { parse: [] }
+        },
+        "Your evidence package was sent to your DMs."
+      );
       return;
     }
 
@@ -98,14 +111,24 @@ client.on(Events.InteractionCreate, async interaction => {
           savedEvidenceId = result.id;
 
           if (interaction.commandName === "Save Evidence") {
-            await interaction.editReply({
-              content: "Evidence saved. Your private evidence package is attached below.",
-              embeds: [result.embed],
-              files: result.files
-            });
+            await deliverToDmOrFallback(
+              interaction,
+              {
+                content: `Evidence saved. Evidence ID: ${result.id}`,
+                embeds: [result.embed],
+                files: result.files
+              },
+              {
+                content: "Evidence saved, but DM delivery failed. Your private evidence package is attached here.",
+                embeds: [result.embed],
+                files: result.files
+              },
+              `Evidence saved and sent to your DMs. Evidence ID: ${result.id}`
+            );
             return;
           }
 
+          // Keep the interactive infraction form in the private interaction response.
           const row = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
               .setCustomId(`infraction_start:${result.id}`)
@@ -120,7 +143,7 @@ client.on(Events.InteractionCreate, async interaction => {
             files: result.files
           });
         } catch (error) {
-          console.error("Evidence capture or private response failed:", error);
+          console.error("Evidence capture or response failed:", error);
           const savedHint = savedEvidenceId ? ` Evidence ID: ${savedEvidenceId}. The record is stored; check /mylogs.` : "";
           await interaction.editReply(
             `I could not complete this action. Check attachment accessibility and the evidence storage directory.${savedHint}`
@@ -182,12 +205,21 @@ client.on(Events.InteractionCreate, async interaction => {
       await fs.writeFile(reportPath, result.report, "utf8");
       evidenceFiles.unshift(new AttachmentBuilder(reportPath));
 
-      await interaction.reply({
-        content: `Infraction report **${result.id}** is ready. Review it before posting it in the appropriate ban-logs channel. No punishment was issued by the app.`,
-        files: evidenceFiles,
-        ephemeral: true,
-        allowedMentions: { parse: [] }
-      });
+      await interaction.deferReply({ ephemeral: true });
+      await deliverToDmOrFallback(
+        interaction,
+        {
+          content: `Infraction report ${result.id} is ready. Review it before posting it in the appropriate ban-logs channel. No punishment was issued by the app.`,
+          files: evidenceFiles,
+          allowedMentions: { parse: [] }
+        },
+        {
+          content: `DM delivery failed. Your infraction report ${result.id} is attached privately here. No punishment was issued by the app.`,
+          files: evidenceFiles,
+          allowedMentions: { parse: [] }
+        },
+        `Infraction report ${result.id} was sent to your DMs. No punishment was issued by the app.`
+      );
       return;
     }
   } catch (error) {
