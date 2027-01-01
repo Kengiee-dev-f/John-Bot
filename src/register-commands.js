@@ -1,5 +1,8 @@
 require("dotenv").config();
-const { REST, Routes, ContextMenuCommandBuilder, ApplicationCommandType } = require("discord.js");
+const {
+  REST, Routes, ContextMenuCommandBuilder, ApplicationCommandType,
+  SlashCommandBuilder
+} = require("discord.js");
 
 const commands = [
   new ContextMenuCommandBuilder()
@@ -7,7 +10,10 @@ const commands = [
     .setType(ApplicationCommandType.Message),
   new ContextMenuCommandBuilder()
     .setName("Create Infraction Log")
-    .setType(ApplicationCommandType.Message)
+    .setType(ApplicationCommandType.Message),
+  new SlashCommandBuilder()
+    .setName("mylogs")
+    .setDescription("Show your most recently saved evidence records")
 ];
 
 async function main() {
@@ -22,7 +28,7 @@ async function main() {
     : Routes.applicationCommands(CLIENT_ID);
 
   await rest.put(route, { body: commands.map(command => command.toJSON()) });
-  console.log("Registered John-Bot message context-menu commands.");
+  console.log("Registered John-Bot application commands.");
 }
 
 main().catch(error => {
