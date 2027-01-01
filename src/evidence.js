@@ -48,8 +48,9 @@ function cardSvg(message, recordId) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420">
     <rect width="1000" height="420" rx="24" fill="#313338"/>
     <rect x="28" y="28" width="944" height="364" rx="18" fill="#2b2d31"/>
-    <circle cx="92" cy="96" r="34" fill="#5865f2"/>
-    <text x="92" y="105" text-anchor="middle" font-family="Arial" font-size="26" fill="white">${esc((author[0] || "?").toUpperCase())}</text>
+    <circle cx="92" cy="96" r="36" fill="#5865f2"/>
+    <clipPath id="avatarClip"><circle cx="92" cy="96" r="34"/></clipPath>
+    <image href="${avatar}" x="58" y="62" width="68" height="68" clip-path="url(#avatarClip)"/>
     <text x="145" y="82" font-family="Arial" font-size="27" font-weight="bold" fill="#f2f3f5">${author}</text>
     <text x="145" y="113" font-family="Arial" font-size="17" fill="#b5bac1">@${tag} • ${timestamp}</text>
     <foreignObject x="58" y="165" width="880" height="150"><div xmlns="http://www.w3.org/1999/xhtml" style="font:22px Arial;color:#dbdee1;white-space:pre-wrap;overflow-wrap:anywhere">${content}</div></foreignObject>
