@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3");
 
-const databasePath = process.env.DATABASE_PATH || "./data/john-bot.sqlite";
+const databasePath = process.env.DATABASE_PATH || "/data/john-bot.sqlite";
 fs.mkdirSync(path.dirname(databasePath), { recursive: true });
 
 const db = new Database(databasePath);
