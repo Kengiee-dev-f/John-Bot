@@ -60,7 +60,7 @@ client.on(Events.InteractionCreate, async interaction => {
       await interaction.deferReply({ ephemeral: true });
       const logsEmbed = new EmbedBuilder()
         .setColor(0x5865f2)
-        .setTitle(`${icon("jb_database")} MY EVIDENCE LOGS`)
+        .setTitle(`${icon("jb_file_text")} MY EVIDENCE LOGS`)
         .setDescription(description)
         .setFooter({ text: "John-Bot Evidence Logger" });
       await deliverToDmOrFallback(
@@ -90,7 +90,7 @@ client.on(Events.InteractionCreate, async interaction => {
         description: `Evidence ID: \`${record.id}\`\n[Open original message](${record.message_url})`,
         fields: [
           { name: `${icon("jb_user_round")} Author`, value: `${record.author_tag} (${record.author_id})`, inline: true },
-          { name: `${icon("jb_message")} Channel ID`, value: record.channel_id, inline: true },
+          { name: `${icon("jb_file_text")} Channel ID`, value: record.channel_id, inline: true },
           { name: `${icon("jb_clock")} Captured at`, value: record.created_at }
         ]
       };
@@ -223,7 +223,7 @@ client.on(Events.InteractionCreate, async interaction => {
       const infractionEmbed = new EmbedBuilder()
         .setColor(0x5865f2)
         .setTitle(`${icon("jb_shield_check")} INFRACTION REPORT`)
-        .setDescription(`Report ID: `${result.id}`\\nReview the attached report before posting it in the appropriate ban-logs channel. No punishment was issued by the app.`);
+        .setDescription("Report ID: " + result.id + "\\nReview the attached report before posting it in the appropriate ban-logs channel. No punishment was issued by the app.");
       await deliverToDmOrFallback(
         interaction,
         {
