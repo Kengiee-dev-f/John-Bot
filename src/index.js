@@ -3,12 +3,13 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const {
   Client, GatewayIntentBits, Events,
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, EmbedBuilder
 } = require("discord.js");
 const { saveEvidence } = require("./evidence");
 const { createInfractionModal, prepareInfraction } = require("./infraction");
 const { deliverToDmOrFallback } = require("./delivery");
 const { db } = require("./db");
+const { registerAppEmojis, icon } = require("./icons");
 
 if (!process.env.DISCORD_TOKEN) {
   throw new Error("DISCORD_TOKEN is missing. Copy .env.example to .env and configure it.");
@@ -21,12 +22,20 @@ const client = new Client({
   intents: [GatewayIntentBits.Guilds]
 });
 
+let iconSetup = Promise.resolve();
+
 client.once(Events.ClientReady, readyClient => {
+  iconSetup = registerAppEmojis(client)
+    .then(count => console.log(`Registered ${count} John-Bot application icons.`))
+    .catch(error => {
+      console.error("Could not register John-Bot application icons; continuing without custom icons:", error);
+    });
   console.log(`John-Bot is online as ${readyClient.user.tag}`);
 });
 
 client.on(Events.InteractionCreate, async interaction => {
   try {
+    await iconSetup;
     // Fail-closed owner gate: applies to commands, context menus, buttons, and modals.
     if (interaction.user.id !== OWNER_USER_ID) {
       await interaction.reply({
@@ -49,10 +58,15 @@ client.on(Events.InteractionCreate, async interaction => {
         : "You have not saved any evidence records yet.";
 
       await interaction.deferReply({ ephemeral: true });
+      const logsEmbed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle(`${icon("jb_database")} MY EVIDENCE LOGS`)
+        .setDescription(description)
+        .setFooter({ text: "John-Bot Evidence Logger" });
       await deliverToDmOrFallback(
         interaction,
-        { content: description, allowedMentions: { parse: [] } },
-        { content: description, allowedMentions: { parse: [] } },
+        { embeds: [logsEmbed], allowedMentions: { parse: [] } },
+        { embeds: [logsEmbed], allowedMentions: { parse: [] } },
         "Your recent evidence logs were sent to your DMs."
       );
       return;
@@ -72,12 +86,12 @@ client.on(Events.InteractionCreate, async interaction => {
       const names = await fs.readdir(record.evidence_dir);
       const files = names.map(name => new AttachmentBuilder(path.join(record.evidence_dir, name)));
       const embed = {
-        title: "Evidence record retrieved",
+        title: `${icon("jb_file_text")} EVIDENCE RECORD RETRIEVED`,
         description: `Evidence ID: \`${record.id}\`\n[Open original message](${record.message_url})`,
         fields: [
-          { name: "Author", value: `${record.author_tag} (${record.author_id})`, inline: true },
-          { name: "Channel ID", value: record.channel_id, inline: true },
-          { name: "Captured at", value: record.created_at }
+          { name: `${icon("jb_user_round")} Author`, value: `${record.author_tag} (${record.author_id})`, inline: true },
+          { name: `${icon("jb_message")} Channel ID`, value: record.channel_id, inline: true },
+          { name: `${icon("jb_clock")} Captured at`, value: record.created_at }
         ]
       };
 
@@ -206,14 +220,20 @@ client.on(Events.InteractionCreate, async interaction => {
       evidenceFiles.unshift(new AttachmentBuilder(reportPath));
 
       await interaction.deferReply({ ephemeral: true });
+      const infractionEmbed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle(`${icon("jb_shield_check")} INFRACTION REPORT`)
+        .setDescription(`Report ID: `${result.id}`\\nReview the attached report before posting it in the appropriate ban-logs channel. No punishment was issued by the app.`);
       await deliverToDmOrFallback(
         interaction,
         {
+          embeds: [infractionEmbed],
           content: `Infraction report ${result.id} is ready. Review it before posting it in the appropriate ban-logs channel. No punishment was issued by the app.`,
           files: evidenceFiles,
           allowedMentions: { parse: [] }
         },
         {
+          embeds: [infractionEmbed],
           content: `DM delivery failed. Your infraction report ${result.id} is attached privately here. No punishment was issued by the app.`,
           files: evidenceFiles,
           allowedMentions: { parse: [] }
