@@ -116,6 +116,7 @@ function buildEvidenceEmbed(message, savedById, actionTime, id, attachments, mes
       { name: "Raw JSON", value: `\`\`\`json\n${rawExcerpt}\n\`\`\``, inline: false },
       { name: "Full Transcript below.", value: "The attached TXT file contains the full message context, metadata, raw serialized JSON, attachment details, and integrity hashes.", inline: false }
     )
+    .setImage("attachment://evidence-card.svg")
     .setFooter({ text: "John-Bot Evidence Logger • Generated record" })
     .setTimestamp(new Date(actionTime));
   return embed;
