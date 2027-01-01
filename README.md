@@ -6,10 +6,10 @@ John-Bot is a Discord moderation-assistance bot. All user-facing commands and re
 
 ### Evidence Logger
 - Right-click a message and choose **Apps → Save Evidence**.
-- Saves message metadata, the API-exposed raw message JSON, embeds where available, message/channel/author IDs, timestamp, message link, and attachment metadata.
+- Saves message metadata, a discord.js-serialized message object (not the exact raw HTTP payload), embeds where available, message/channel/author IDs, timestamp, message link, and attachment metadata.
 - Downloads original attachments immediately and stores them separately.
 - Writes a SHA-256 integrity manifest for the saved message JSON and original attachments. Hashes can reveal later file changes; they do not independently prove message authenticity.
-- Generates an evidence-card SVG representation. It is not a real Discord screenshot.
+- Generates one evidence-card SVG representation for the message. It is not a real Discord screenshot; separate image/video previews per attachment are not implemented yet.
 - DMs the saved record to the person who requested it.
 
 ### Infraction Logger
