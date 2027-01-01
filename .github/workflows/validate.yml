@@ -23,7 +23,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 26
-          cache: npm
 
       - name: Generate a clean npm lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
