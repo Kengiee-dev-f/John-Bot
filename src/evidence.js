@@ -13,16 +13,18 @@ async function downloadAttachment(attachment, directory) {
   if (!response.ok) throw new Error(`Could not download attachment (${response.status})`);
   const buffer = Buffer.from(await response.arrayBuffer());
   const filename = safeName(attachment.name || "attachment");
-  const destination = path.join(directory, filename);
-  await fs.writeFile(destination, buffer, { flag: "wx" }).catch(async error => {
+  let storedName = filename;
+  try {
+    await fs.writeFile(path.join(directory, storedName), buffer, { flag: "wx" });
+  } catch (error) {
     if (error.code !== "EEXIST") throw error;
-    const unique = `${Date.now()}-${filename}`;
-    await fs.writeFile(path.join(directory, unique), buffer);
-  });
+    storedName = `${crypto.randomUUID().slice(0, 8)}-${filename}`;
+    await fs.writeFile(path.join(directory, storedName), buffer, { flag: "wx" });
+  }
   return {
     id: attachment.id,
     original_name: attachment.name,
-    stored_name: filename,
+    stored_name: storedName,
     content_type: attachment.contentType,
     size: attachment.size,
     width: attachment.width ?? null,
@@ -42,6 +44,7 @@ function cardSvg(message, recordId) {
   const tag = esc(message.author.tag || message.author.username);
   const timestamp = esc(message.createdAt.toISOString());
   const channel = esc(message.channel?.name || message.channelId);
+  const avatar = esc(message.author.displayAvatarURL({ extension: "png", size: 128 }));
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420">
     <rect width="1000" height="420" rx="24" fill="#313338"/>
     <rect x="28" y="28" width="944" height="364" rx="18" fill="#2b2d31"/>
