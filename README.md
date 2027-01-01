@@ -54,7 +54,7 @@ John-Bot is a private, user-installed Discord application for evidence capture a
 3. Run `npm run register` to register the global User Install commands.
 4. Run `npm start`.
 
-Commands are registered globally and explicitly use `USER_INSTALL` with the `GUILD`, `BOT_DM`, and `PRIVATE_CHANNEL` interaction contexts. Do not set a `GUILD_ID`; guild-scoped commands are not used in this setup.
+Commands are registered globally and explicitly use `USER_INSTALL` with the `GUILD` and `PRIVATE_CHANNEL` interaction contexts. Do not set a `GUILD_ID`; guild-scoped commands are not used in this setup.
 
 ## Environment variables
 
