@@ -52,7 +52,7 @@ const definitions = [
     .addSubcommand(s => s.setName("restore").setDescription("Restore a selected backup (destructive)")
       .addIntegerOption(o => o.setName("number").setDescription("Backup number").setMinValue(1).setRequired(true)))),
   adminOnly(new SlashCommandBuilder().setName("server").setDescription("Owner-only server snapshot commands")
-    .addSubcommand(s => s.setName("save").setDescription("Save the current server state (owner only)")),
+    .addSubcommand(s => s.setName("save").setDescription("Save the current server state (owner only)"))),
   adminOnly(new SlashCommandBuilder().setName("anti").setDescription("Configure per-action Anti thresholds")
     .addSubcommand(s => s.setName("set").setDescription("Set an action limit and rolling window")
       .addStringOption(o => o.setName("action").setDescription("Audit action, e.g. ChannelCreate").setRequired(true))
@@ -139,7 +139,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ <@${user.id}> was removed from this server's Trusted list.`);
     }
-    return reply(interaction, `Trusted users: ${config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}>`).join("\n") : "none"}\nTrusted role: ${config.trustedRoleId ? `<@&${config.trustedRoleId}>` : "not configured"}`);
+    return reply(interaction, `Trusted users: ${config.trustedUserIds.length ? config.trustedUserIds.map(id => `• <@${id}>`).join("\\n") : "none"}\\nTrusted role: ${config.trustedRoleId ? `<@&${config.trustedRoleId}>` : "not configured"}`);
   }
   if (command === "staff") {
     if (sub === "role") {
@@ -159,7 +159,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ <@${user.id}> removed from Staff.`);
     }
-    return reply(interaction, `Staff members: ${config.staffUserIds.length ? config.staffUserIds.map(id => `• <@${id}>`).join("\n") : "none"}\nStaff role: ${config.staffRoleId ? `<@&${config.staffRoleId}>` : "not configured"}`);
+    return reply(interaction, `Staff members: ${config.staffUserIds.length ? config.staffUserIds.map(id => `• <@${id}>`).join("\\n") : "none"}\\nStaff role: ${config.staffRoleId ? `<@&${config.staffRoleId}>` : "not configured"}`);
   }
   if (command === "trusteddd") {
     if (sub === "role") {
@@ -179,7 +179,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, `✅ Trusted-add delegation removed from <@${user.id}>.`);
     }
-    return reply(interaction, `Trusted-add delegates: ${config.trustedDelegates.length ? config.trustedDelegates.map(id => `• <@${id}>`).join("\n") : "none"}\nDelegate role: ${config.trustedDelegateRoleId ? `<@&${config.trustedDelegateRoleId}>` : "not configured"}`);
+    return reply(interaction, `Trusted-add delegates: ${config.trustedDelegates.length ? config.trustedDelegates.map(id => `• <@${id}>`).join("\\n") : "none"}\\nDelegate role: ${config.trustedDelegateRoleId ? `<@&${config.trustedDelegateRoleId}>` : "not configured"}`);
   }
   if (command === "backup") {
     if (sub === "create") {
@@ -191,14 +191,14 @@ async function handleCommand(interaction) {
       const shown = items.slice(0, 15);
       return reply(interaction, items.length
         ? "Showing newest " + shown.length + " of " + items.length + " backup(s):\\n" +
-          shown.map(item => "#" + item.number + " — " + item.createdAt + (item.automatic ? " (automatic)" : " (manual)") + " — " + item.summary.channels + " channels / " + item.summary.roles + " roles — " + item.reason).join("\n")
+          shown.map(item => "#" + item.number + " — " + item.createdAt + (item.automatic ? " (automatic)" : " (manual)") + " — " + item.summary.channels + " channels / " + item.summary.roles + " roles — " + item.reason).join("\\n")
         : "No backups exist yet. Use /backup create.");
     }
     if (sub === "inspect") {
       const number = interaction.options.getInteger("number", true);
       const item = await backup.readBackup(interaction.guildId, number).catch(() => null);
       if (!item) return reply(interaction, "Backup #" + number + " was not found or is unreadable.");
-      return reply(interaction, "Backup #" + number + "\nCreated: " + item.createdAt + "\nType: " + (item.automatic ? "automatic" : "manual") + "\nReason: " + item.reason + "\nRoles: " + item.summary.roles + "\nChannels: " + item.summary.channels + "\nCategories: " + item.summary.categories + "\nPermission overwrites: " + item.summary.permissionOverwrites + "\nMessages/history: not saved.");
+      return reply(interaction, "Backup #" + number + "\\nCreated: " + item.createdAt + "\\nType: " + (item.automatic ? "automatic" : "manual") + "\\nReason: " + item.reason + "\\nRoles: " + item.summary.roles + "\\nChannels: " + item.summary.channels + "\\nCategories: " + item.summary.categories + "\\nPermission overwrites: " + item.summary.permissionOverwrites + "\\nMessages/history: not saved.");
     }
     if (sub === "restore") {
       const number = interaction.options.getInteger("number", true);
@@ -236,10 +236,10 @@ async function handleCommand(interaction) {
     if (sub === "list") {
       const entries = Object.entries(config.antiLimits || {});
       return reply(interaction, entries.length
-        ? entries.map(([action, value]) => `• ${actionName(Number(action))}: ${value.limit} / ${value.windowSeconds}s`).join("\n")
+        ? entries.map(([action, value]) => `• ${actionName(Number(action))}: ${value.limit} / ${value.windowSeconds}s`).join("\\n")
         : "No custom per-action limits. Existing immediate Anti-Nuke behavior remains active.");
     }
-    return reply(interaction, `Anti-Nuke: **${config.antiNukeEnabled ? "ENABLED" : "DISABLED"}**\nCustom per-action limits: ${Object.keys(config.antiLimits || {}).length}\nAutomatic Nuke burst: 5 protected actions / 10 seconds (untrusted actor).`);
+    return reply(interaction, `Anti-Nuke: **${config.antiNukeEnabled ? "ENABLED" : "DISABLED"}**\\nCustom per-action limits: ${Object.keys(config.antiLimits || {}).length}\\nAutomatic Nuke burst: 5 protected actions / 10 seconds (untrusted actor).`);
   }
   if (command === "antinuke") {
     if (sub === "enable") {
@@ -253,7 +253,7 @@ async function handleCommand(interaction) {
       await storage.saveGuildConfig(interaction.guildId, config);
       return reply(interaction, "Anti-Nuke is now disabled on this server.");
     }
-    return reply(interaction, `Anti-Nuke: **${config.antiNukeEnabled ? "ENABLED" : "DISABLED"}**\nAlert channel: ${config.alertChannelId ? `<#${config.alertChannelId}>` : "not set"}\nTrusted users: ${config.trustedUserIds.length}`);
+    return reply(interaction, `Anti-Nuke: **${config.antiNukeEnabled ? "ENABLED" : "DISABLED"}**\\nAlert channel: ${config.alertChannelId ? `<#${config.alertChannelId}>` : "not set"}\\nTrusted users: ${config.trustedUserIds.length}`);
   }
   if (command === "invite") {
     if (sub === "set") {
@@ -289,7 +289,7 @@ async function handleCommand(interaction) {
     return reply(interaction, config.quarantineRoleId ? `Configured quarantine role: <@&${config.quarantineRoleId}>` : "No quarantine role configured. Use /quarantinerole add.");
   }
   if (command === "nuke") return reply(interaction, "Nuke Watch is activated by the monitoring module.");
-  if (command === "botinfo") return reply(interaction, `John-Bot 2.0\nOwner ID: ${OWNER_USER_ID}\nThis server: ${interaction.guild.name}`);
+  if (command === "botinfo") return reply(interaction, `John-Bot 2.0\\nOwner ID: ${OWNER_USER_ID}\\nThis server: ${interaction.guild.name}`);
   if (command === "help") return reply(interaction, [
     "/setup — initialize this server",
     "/alertchannel set|show — configure alerts",
@@ -304,7 +304,7 @@ async function handleCommand(interaction) {
     "/nuke — activate highest-alert monitoring for 15 minutes",
     "/quarantinerole add|remove|list — configure quarantine role",
     "/botinfo — bot information",
-  ].join("\n"));
+  ].join("\\n"));
 }
 
 async function registerCommands(client) {
