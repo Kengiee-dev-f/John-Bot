@@ -25,7 +25,7 @@ client.on(Events.InteractionCreate, async interaction => {
   try {
     if (interaction.isChatInputCommand() && interaction.commandName === "mylogs") {
       const rows = db.prepare(
-        "SELECT id, created_at, author_tag, channel_id, message_url FROM evidence WHERE saved_by_id = ? ORDER BY created_at DESC LIMIT 10"
+        "SELECT id, created_at, author_tag, channel_id, message_url FROM evidence WHERE saved_by_id = ? ORDER BY created_at DESC LIMIT 6"
       ).all(interaction.user.id);
 
       const description = rows.length
@@ -79,12 +79,23 @@ client.on(Events.InteractionCreate, async interaction => {
 
     if (interaction.isButton() && interaction.customId.startsWith("infraction_start:")) {
       const evidenceId = interaction.customId.slice("infraction_start:".length);
+      const owner = db.prepare("SELECT saved_by_id FROM evidence WHERE id = ?").get(evidenceId);
+      if (!owner || owner.saved_by_id !== interaction.user.id) {
+        await interaction.reply({ content: "This evidence form is not available to your account." });
+        return;
+      }
       interaction.showModal(createInfractionModal(evidenceId));
       return;
     }
 
     if (interaction.isModalSubmit() && interaction.customId.startsWith("infraction_submit:")) {
       const evidenceId = interaction.customId.slice("infraction_submit:".length);
+      const owner = db.prepare("SELECT saved_by_id FROM evidence WHERE id = ?").get(evidenceId);
+      if (!owner || owner.saved_by_id !== interaction.user.id) {
+        await interaction.reply({ content: "This evidence form is not available to your account." });
+        return;
+      }
+
       const fields = {
         targetUserId: interaction.fields.getTextInputValue("target_user_id").trim(),
         level: interaction.fields.getTextInputValue("infraction_level").trim(),
