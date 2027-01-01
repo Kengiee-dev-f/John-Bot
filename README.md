@@ -44,6 +44,7 @@ Set `GUILD_ID` for guild-only command registration while testing. Leave it blank
 ## Environment variables
 
 - `DISCORD_TOKEN` — bot token
+- `OWNER_USER_ID` — the only Discord user ID allowed to use any bot command, context menu, button, or modal; startup fails if missing or invalid
 - `CLIENT_ID` — Discord application ID
 - `GUILD_ID` — optional test server ID
 - `EVIDENCE_DIR` — evidence file directory (default: `./data/evidence`)
@@ -62,3 +63,11 @@ The bot can only save data Discord exposes to the application. It cannot recover
 ## Current status
 
 Initial implementation is committed to GitHub. It has not yet been deployed or tested against a live Discord application. Command registration and runtime configuration are still required.
+
+
+## Access control and security
+
+- John-Bot is owner-only. Set `OWNER_USER_ID` to the owner's Discord user ID in the host environment; all interactions are rejected unless the caller matches it.
+- The owner check covers slash commands, message context menus, buttons, and modal submissions. It is enforced in the interaction handler, not just hidden in Discord command visibility.
+- Keep `.env`, the database, and evidence directory off GitHub. `.gitignore` excludes these paths.
+- This owner gate restricts bot access; it does not encrypt data at rest or replace host-level firewall, disk protection, and persistent backups. Configure those on the hosting provider before storing sensitive evidence.
