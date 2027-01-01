@@ -31,7 +31,8 @@ async function downloadAttachment(attachment, directory) {
     height: attachment.height ?? null,
     url: attachment.url,
     proxy_url: attachment.proxyURL,
-    description: attachment.description ?? null
+    description: attachment.description ?? null,
+    sha256: crypto.createHash("sha256").update(buffer).digest("hex")
   };
 }
 
@@ -91,6 +92,17 @@ async function saveEvidence(message, savedById) {
 
   await fs.writeFile(path.join(directory, "message.json"), record.message_json, "utf8");
   await fs.writeFile(path.join(directory, "attachments.json"), record.attachments_json, "utf8");
+  const integrity = {
+    algorithm: "SHA-256",
+    message_json_sha256: crypto.createHash("sha256").update(record.message_json).digest("hex"),
+    attachments: attachments.map(item => ({
+      id: item.id,
+      stored_name: item.stored_name,
+      sha256: item.sha256
+    })),
+    note: "Hashes help detect later file changes; they do not independently prove who created or sent the original Discord message."
+  };
+  await fs.writeFile(path.join(directory, "integrity.json"), JSON.stringify(integrity, null, 2), "utf8");
   await fs.writeFile(path.join(directory, "evidence-card.svg"), cardSvg(message, id), "utf8");
   insertEvidence.run(record);
 
