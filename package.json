@@ -5,6 +5,7 @@
   "description": "Naramo Trail Logger for Discord",
   "main": "src/index.js",
   "scripts": {
+    "prestart": "node src/register-commands.js",
     "start": "node src/index.js",
     "register": "node src/register-commands.js",
     "register-commands": "npm run register"
