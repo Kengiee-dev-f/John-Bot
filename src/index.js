@@ -13,6 +13,11 @@ if (!process.env.DISCORD_TOKEN) {
   throw new Error("DISCORD_TOKEN is missing. Copy .env.example to .env and configure it.");
 }
 
+const OWNER_USER_ID = process.env.OWNER_USER_ID;
+if (!OWNER_USER_ID || !/^\d{17,20}$/.test(OWNER_USER_ID)) {
+  throw new Error("OWNER_USER_ID must be set to your Discord user ID in the environment.");
+}
+
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages]
 });
@@ -23,6 +28,15 @@ client.once(Events.ClientReady, readyClient => {
 
 client.on(Events.InteractionCreate, async interaction => {
   try {
+    // Fail-closed owner gate: applies to commands, context menus, buttons, and modals.
+    if (interaction.user.id !== OWNER_USER_ID) {
+      await interaction.reply({
+        content: "This bot is private and can only be used by its owner.",
+        ...(interaction.guildId ? { ephemeral: true } : {})
+      });
+      return;
+    }
+
     if (interaction.isChatInputCommand() && interaction.commandName === "mylogs") {
       const rows = db.prepare(
         "SELECT id, created_at, author_tag, channel_id, message_url FROM evidence WHERE saved_by_id = ? ORDER BY created_at DESC LIMIT 6"
