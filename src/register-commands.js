@@ -11,7 +11,6 @@ const {
 
 const USER_INSTALL_CONTEXTS = [
   InteractionContextType.Guild,
-  InteractionContextType.BotDM,
   InteractionContextType.PrivateChannel
 ];
 
