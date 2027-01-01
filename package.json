@@ -1,0 +1,17 @@
+{
+  "name": "john-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Naramo Trail Logger for Discord",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "register": "node src/register-commands.js"
+  },
+  "engines": { "node": ">=20.0.0" },
+  "dependencies": {
+    "discord.js": "^14.19.3",
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7"
+  }
+}
