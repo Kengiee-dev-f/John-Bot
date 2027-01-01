@@ -13,7 +13,15 @@ const commands = [
     .setType(ApplicationCommandType.Message),
   new SlashCommandBuilder()
     .setName("mylogs")
-    .setDescription("Show your most recently saved evidence records")
+    .setDescription("Show your most recently saved evidence records"),
+  new SlashCommandBuilder()
+    .setName("getlog")
+    .setDescription("Send one of your saved evidence records to your DMs")
+    .addStringOption(option =>
+      option.setName("evidence_id")
+        .setDescription("The evidence ID shown by /mylogs")
+        .setRequired(true)
+    )
 ];
 
 async function main() {
