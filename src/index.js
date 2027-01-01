@@ -39,6 +39,36 @@ client.on(Events.InteractionCreate, async interaction => {
       return;
     }
 
+    if (interaction.isChatInputCommand() && interaction.commandName === "getlog") {
+      const evidenceId = interaction.options.getString("evidence_id", true).trim();
+      const record = db.prepare("SELECT * FROM evidence WHERE id = ?").get(evidenceId);
+      if (!record || record.saved_by_id !== interaction.user.id) {
+        await interaction.reply({ content: "Evidence record not found, or it does not belong to your account.", ephemeral: true });
+        return;
+      }
+
+      const names = await fs.readdir(record.evidence_dir);
+      const files = names.map(name => new AttachmentBuilder(path.join(record.evidence_dir, name)));
+      const embed = {
+        title: "Evidence record retrieved",
+        description: `Evidence ID: \`${record.id}\`\\n[Open original message](${record.message_url})`,
+        fields: [
+          { name: "Author", value: `${record.author_tag} (${record.author_id})`, inline: true },
+          { name: "Channel ID", value: record.channel_id, inline: true },
+          { name: "Captured at", value: record.created_at }
+        ]
+      };
+
+      try {
+        await interaction.user.send({ embeds: [embed], files });
+        await interaction.reply({ content: "I sent that evidence record to your DMs.", ephemeral: true });
+      } catch (error) {
+        console.error("Could not DM evidence record:", error);
+        await interaction.reply({ content: "I could not DM you. Check your privacy settings and try again.", ephemeral: true });
+      }
+      return;
+    }
+
     if (interaction.isMessageContextMenuCommand()) {
       if (interaction.commandName === "Save Evidence" || interaction.commandName === "Create Infraction Log") {
         await interaction.deferReply({ ephemeral: true });
