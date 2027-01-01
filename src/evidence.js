@@ -72,7 +72,10 @@ async function saveEvidence(message, savedById) {
     attachments.push(await downloadAttachment(attachment, directory));
   }
 
-  const rawMessage = message.toJSON();
+  const rawMessage = {
+    _capture_note: "Serialized by discord.js from the message object; this is not the exact raw Discord HTTP payload.",
+    message: message.toJSON()
+  };
   const record = {
     id,
     created_at: createdAt,
