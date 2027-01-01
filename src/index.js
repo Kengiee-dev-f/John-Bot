@@ -13,8 +13,11 @@ if (!process.env.DISCORD_TOKEN) {
   throw new Error("DISCORD_TOKEN is missing. Copy .env.example to .env and configure it.");
 }
 
+// Hard-coded owner allowlist. Do not move this value to environment variables.
+const OWNER_USER_ID = "1191814686644117537";
+
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages]
+  intents: [GatewayIntentBits.Guilds]
 });
 
 client.once(Events.ClientReady, readyClient => {
@@ -23,6 +26,15 @@ client.once(Events.ClientReady, readyClient => {
 
 client.on(Events.InteractionCreate, async interaction => {
   try {
+    // Fail-closed owner gate: applies to commands, context menus, buttons, and modals.
+    if (interaction.user.id !== OWNER_USER_ID) {
+      await interaction.reply({
+        content: "This app is private and can only be used by its owner.",
+        ephemeral: true
+      });
+      return;
+    }
+
     if (interaction.isChatInputCommand() && interaction.commandName === "mylogs") {
       const rows = db.prepare(
         "SELECT id, created_at, author_tag, channel_id, message_url FROM evidence WHERE saved_by_id = ? ORDER BY created_at DESC LIMIT 6"
@@ -35,7 +47,11 @@ client.on(Events.InteractionCreate, async interaction => {
           }).join("\n\n")
         : "You have not saved any evidence records yet.";
 
-      await interaction.reply({ content: description, ephemeral: true, allowedMentions: { parse: [] } });
+      await interaction.reply({
+        content: description,
+        ephemeral: true,
+        allowedMentions: { parse: [] }
+      });
       return;
     }
 
@@ -43,7 +59,10 @@ client.on(Events.InteractionCreate, async interaction => {
       const evidenceId = interaction.options.getString("evidence_id", true).trim();
       const record = db.prepare("SELECT * FROM evidence WHERE id = ?").get(evidenceId);
       if (!record || record.saved_by_id !== interaction.user.id) {
-        await interaction.reply({ content: "Evidence record not found, or it does not belong to your account.", ephemeral: true });
+        await interaction.reply({
+          content: "Evidence record not found, or it does not belong to your account.",
+          ephemeral: true
+        });
         return;
       }
 
@@ -59,13 +78,13 @@ client.on(Events.InteractionCreate, async interaction => {
         ]
       };
 
-      try {
-        await interaction.user.send({ embeds: [embed], files });
-        await interaction.reply({ content: "I sent that evidence record to your DMs.", ephemeral: true });
-      } catch (error) {
-        console.error("Could not DM evidence record:", error);
-        await interaction.reply({ content: "I could not DM you. Check your privacy settings and try again.", ephemeral: true });
-      }
+      await interaction.reply({
+        content: "Your evidence package is attached privately to this response.",
+        embeds: [embed],
+        files,
+        ephemeral: true,
+        allowedMentions: { parse: [] }
+      });
       return;
     }
 
@@ -79,8 +98,11 @@ client.on(Events.InteractionCreate, async interaction => {
           savedEvidenceId = result.id;
 
           if (interaction.commandName === "Save Evidence") {
-            await interaction.user.send({ embeds: [result.embed], files: result.files });
-            await interaction.editReply("Evidence saved and sent to your DMs.");
+            await interaction.editReply({
+              content: "Evidence saved. Your private evidence package is attached below.",
+              embeds: [result.embed],
+              files: result.files
+            });
             return;
           }
 
@@ -91,17 +113,18 @@ client.on(Events.InteractionCreate, async interaction => {
               .setStyle(ButtonStyle.Primary)
           );
 
-          await interaction.user.send({
+          await interaction.editReply({
+            content: "Evidence captured. Use the private button below to complete the infraction report.",
             embeds: [result.embed],
-            content: "Evidence captured. Use the button below to complete the infraction report. Review every field before sharing it with staff.",
             components: [row],
             files: result.files
           });
-          await interaction.editReply("Evidence captured. I sent you a private form in DMs.");
         } catch (error) {
-          console.error("Evidence capture or DM delivery failed:", error);
+          console.error("Evidence capture or private response failed:", error);
           const savedHint = savedEvidenceId ? ` Evidence ID: ${savedEvidenceId}. The record is stored; check /mylogs.` : "";
-          await interaction.editReply(`I could not complete this action. Check my permissions, attachment accessibility, and your DM settings.${savedHint}`);
+          await interaction.editReply(
+            `I could not complete this action. Check attachment accessibility and the evidence storage directory.${savedHint}`
+          );
         }
         return;
       }
@@ -111,7 +134,10 @@ client.on(Events.InteractionCreate, async interaction => {
       const evidenceId = interaction.customId.slice("infraction_start:".length);
       const owner = db.prepare("SELECT saved_by_id FROM evidence WHERE id = ?").get(evidenceId);
       if (!owner || owner.saved_by_id !== interaction.user.id) {
-        await interaction.reply({ content: "This evidence form is not available to your account." });
+        await interaction.reply({
+          content: "This evidence form is not available to your account.",
+          ephemeral: true
+        });
         return;
       }
       await interaction.showModal(createInfractionModal(evidenceId));
@@ -122,7 +148,10 @@ client.on(Events.InteractionCreate, async interaction => {
       const evidenceId = interaction.customId.slice("infraction_submit:".length);
       const owner = db.prepare("SELECT saved_by_id FROM evidence WHERE id = ?").get(evidenceId);
       if (!owner || owner.saved_by_id !== interaction.user.id) {
-        await interaction.reply({ content: "This evidence form is not available to your account." });
+        await interaction.reply({
+          content: "This evidence form is not available to your account.",
+          ephemeral: true
+        });
         return;
       }
 
@@ -134,7 +163,10 @@ client.on(Events.InteractionCreate, async interaction => {
       };
 
       if (!/^\d{17,20}$/.test(fields.targetUserId)) {
-        await interaction.reply({ content: "Invalid target user ID. Please start the form again and enter a valid Discord user ID." });
+        await interaction.reply({
+          content: "Invalid target user ID. Please start the form again and enter a valid Discord user ID.",
+          ephemeral: true
+        });
         return;
       }
 
@@ -151,15 +183,16 @@ client.on(Events.InteractionCreate, async interaction => {
       evidenceFiles.unshift(new AttachmentBuilder(reportPath));
 
       await interaction.reply({
-        content: `Infraction report **${result.id}** is ready. Review it before posting it in the appropriate ban-logs channel. No punishment was issued by the bot.`,
+        content: `Infraction report **${result.id}** is ready. Review it before posting it in the appropriate ban-logs channel. No punishment was issued by the app.`,
         files: evidenceFiles,
+        ephemeral: true,
         allowedMentions: { parse: [] }
       });
       return;
     }
   } catch (error) {
     console.error("Interaction failed:", error);
-    const message = "Something went wrong while processing this action. Please try again or contact the bot administrator.";
+    const message = "Something went wrong while processing this action. Please try again.";
     if (interaction.deferred || interaction.replied) {
       await interaction.followUp({ content: message, ephemeral: true }).catch(() => {});
     } else {
