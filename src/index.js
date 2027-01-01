@@ -114,7 +114,7 @@ client.on(Events.InteractionCreate, async interaction => {
         await interaction.reply({ content: "This evidence form is not available to your account." });
         return;
       }
-      interaction.showModal(createInfractionModal(evidenceId));
+      await interaction.showModal(createInfractionModal(evidenceId));
       return;
     }
 
