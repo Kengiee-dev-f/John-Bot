@@ -4,6 +4,8 @@ const crypto = require("node:crypto");
 const { AttachmentBuilder, EmbedBuilder } = require("discord.js");
 const { insertEvidence } = require("./db");
 
+const MEDIA_WARNING = "⚠️The link may contain inappropriate content or malware or viruses. Click at own risk and only if you trust the link.";
+
 function safeName(name) {
   return path.basename(name).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100) || "attachment";
 }
@@ -36,6 +38,28 @@ async function downloadAttachment(attachment, directory) {
   };
 }
 
+function messageType(attachments) {
+  if (!attachments.length) return "Text Message";
+  const types = attachments.map(item => item.content_type || "");
+  const hasVideo = types.some(type => type.startsWith("video/"));
+  const hasImage = types.some(type => type.startsWith("image/"));
+  const hasAudio = types.some(type => type.startsWith("audio/"));
+  const hasOther = types.some(type => !/^(image|video|audio)\//.test(type));
+  const labels = [];
+  if (hasImage) labels.push("Photo Message");
+  if (hasVideo) labels.push("Video Message");
+  if (hasAudio) labels.push("Audio Message");
+  if (hasOther) labels.push("File Message");
+  return labels.length ? labels.join(" + ") : "Attachment Message";
+}
+
+function mediaLinks(attachments) {
+  return attachments.map(item => {
+    const label = item.original_name || item.stored_name;
+    return `${MEDIA_WARNING}\n[${label}](${item.url})`;
+  }).join("\n\n");
+}
+
 function cardSvg(message, recordId) {
   const esc = value => String(value ?? "").replace(/[&<>"]/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"
@@ -46,18 +70,55 @@ function cardSvg(message, recordId) {
   const timestamp = esc(message.createdAt.toISOString());
   const channel = esc(message.channel?.name || message.channelId);
   const avatar = esc(message.author.displayAvatarURL({ extension: "png", size: 128 }));
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420">
-    <rect width="1000" height="420" rx="24" fill="#313338"/>
-    <rect x="28" y="28" width="944" height="364" rx="18" fill="#2b2d31"/>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460">
+    <rect width="1000" height="460" rx="24" fill="#313338"/>
+    <rect x="28" y="28" width="944" height="404" rx="18" fill="#2b2d31"/>
     <circle cx="92" cy="96" r="36" fill="#5865f2"/>
     <clipPath id="avatarClip"><circle cx="92" cy="96" r="34"/></clipPath>
     <image href="${avatar}" x="58" y="62" width="68" height="68" clip-path="url(#avatarClip)"/>
     <text x="145" y="82" font-family="Arial" font-size="27" font-weight="bold" fill="#f2f3f5">${author}</text>
     <text x="145" y="113" font-family="Arial" font-size="17" fill="#b5bac1">@${tag} • ${timestamp}</text>
-    <foreignObject x="58" y="165" width="880" height="150"><div xmlns="http://www.w3.org/1999/xhtml" style="font:22px Arial;color:#dbdee1;white-space:pre-wrap;overflow-wrap:anywhere">${content}</div></foreignObject>
-    <text x="58" y="360" font-family="Arial" font-size="16" fill="#949ba4">#${channel} • Evidence ID: ${esc(recordId)}</text>
-    <text x="58" y="382" font-family="Arial" font-size="12" fill="#777d86">Generated evidence representation — not an authentic Discord screenshot.</text>
+    <foreignObject x="58" y="165" width="880" height="190"><div xmlns="http://www.w3.org/1999/xhtml" style="font:22px Arial;color:#dbdee1;white-space:pre-wrap;overflow-wrap:anywhere">${content}</div></foreignObject>
+    <text x="58" y="392" font-family="Arial" font-size="16" fill="#949ba4">#${channel} • Evidence ID: ${esc(recordId)}</text>
+    <text x="58" y="414" font-family="Arial" font-size="12" fill="#777d86">Generated evidence representation — not an authentic Discord screenshot.</text>
   </svg>`;
+}
+
+function buildEvidenceEmbed(message, savedById, actionTime, id, attachments, messageJson) {
+  const displayName = message.member?.displayName || message.author.globalName || message.author.username;
+  const content = message.content || "[No text content]";
+  const links = mediaLinks(attachments);
+  const context = [content, links].filter(Boolean).join("\n\n");
+  const evidenceInfo = [
+    `Evidence ID: ${id}`,
+    `Guild ID: ${message.guildId || "N/A"}`,
+    `Channel ID: ${message.channelId}`,
+    `Message ID: ${message.id}`,
+    `Attachments: ${attachments.length}`,
+    ...attachments.map(item => `• ${item.original_name} — SHA-256: ${item.sha256}`)
+  ].join("\n");
+  const rawExcerpt = messageJson.length > 850 ? `${messageJson.slice(0, 847)}...\n[Truncated; see Full Transcript]` : messageJson;
+  const clip = (value, limit = 1024) => value.length > limit ? `${value.slice(0, limit - 24)}\n[See Full Transcript]` : value;
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle("MESSAGE EVIDENCE")
+    .setURL(message.url)
+    .setDescription(`[Open original Discord message](${message.url})`)
+    .addFields(
+      { name: "Action Issuer", value: `<@!${savedById}> (${savedById})`, inline: false },
+      { name: "Action Issue Time", value: `<t:${Math.floor(new Date(actionTime).getTime() / 1000)}:F>`, inline: false },
+      { name: "Issuer", value: `${displayName} (${message.author.id})`, inline: false },
+      { name: "Action Type", value: "Message Evidence", inline: true },
+      { name: "Message Type", value: messageType(attachments), inline: true },
+      { name: "Message Context", value: clip(context || "[No text or attachments]"), inline: false },
+      { name: "Date of Message", value: `<t:${Math.floor(message.createdTimestamp / 1000)}:F>`, inline: false },
+      { name: "Evidence Info", value: clip(evidenceInfo), inline: false },
+      { name: "Raw JSON", value: `\`\`\`json\n${rawExcerpt}\n\`\`\``, inline: false },
+      { name: "Full Transcript below.", value: "The attached TXT file contains the full message context, metadata, raw serialized JSON, attachment details, and integrity hashes.", inline: false }
+    )
+    .setFooter({ text: "John-Bot Evidence Logger • Generated record" })
+    .setTimestamp(new Date(actionTime));
+  return embed;
 }
 
 async function saveEvidence(message, savedById) {
@@ -76,6 +137,7 @@ async function saveEvidence(message, savedById) {
     _capture_note: "Serialized by discord.js from the message object; this is not the exact raw Discord HTTP payload.",
     message: message.toJSON()
   };
+  const messageJson = JSON.stringify(rawMessage, null, 2);
   const record = {
     id,
     created_at: createdAt,
@@ -88,7 +150,7 @@ async function saveEvidence(message, savedById) {
     author_tag: message.author.tag || message.author.username,
     display_name: message.member?.displayName || message.author.globalName || message.author.username,
     content: message.content || "",
-    message_json: JSON.stringify(rawMessage, null, 2),
+    message_json: messageJson,
     attachments_json: JSON.stringify(attachments, null, 2),
     evidence_dir: directory
   };
@@ -105,41 +167,59 @@ async function saveEvidence(message, savedById) {
     })),
     note: "Hashes help detect later file changes; they do not independently prove who created or sent the original Discord message."
   };
-  await fs.writeFile(path.join(directory, "integrity.json"), JSON.stringify(integrity, null, 2), "utf8");
-  await fs.writeFile(path.join(directory, "evidence-card.svg"), cardSvg(message, id), "utf8");
+  const integrityJson = JSON.stringify(integrity, null, 2);
+  await fs.writeFile(path.join(directory, "integrity.json"), integrityJson, "utf8");
+
+  const transcript = [
+    "JOHN-BOT — FULL EVIDENCE TRANSCRIPT",
+    `Evidence ID: ${id}`,
+    `Action Issuer: <@${savedById}> (${savedById})`,
+    `Action Issue Time: ${createdAt}`,
+    `Issuer: ${record.display_name} (${record.author_id})`,
+    "Action Type: Message Evidence",
+    `Message Type: ${messageType(attachments)}`,
+    `Date of Message: ${message.createdAt.toISOString()}`,
+    `Original Message URL: ${message.url}`,
+    `Guild ID: ${message.guildId || "N/A"}`,
+    `Channel ID: ${message.channelId}`,
+    `Message ID: ${message.id}`,
+    "",
+    "MESSAGE CONTEXT",
+    record.content || "[No text content]",
+    "",
+    "ATTACHMENTS",
+    attachments.length ? attachments.map(item => `${item.original_name} | ${item.content_type || "unknown"} | ${item.size} bytes | ${item.url} | SHA-256 ${item.sha256}`).join("\n") : "None",
+    "",
+    "RAW JSON",
+    record.message_json,
+    "",
+    "ATTACHMENT METADATA",
+    record.attachments_json,
+    "",
+    "INTEGRITY INFO",
+    integrityJson,
+    "",
+    "Note: Raw JSON is serialized by discord.js from the available message object, not the exact original Discord HTTP payload."
+  ].join("\n");
+  const transcriptPath = path.join(directory, "full-transcript.txt");
+  await fs.writeFile(transcriptPath, transcript, "utf8");
+  const cardPath = path.join(directory, "evidence-card.svg");
+  await fs.writeFile(cardPath, cardSvg(message, id), "utf8");
   insertEvidence.run(record);
 
-  const embed = new EmbedBuilder()
-    .setTitle("Evidence saved")
-    .setColor(0x57f287)
-    .setDescription(`Evidence ID: \`${id}\`\n[Open original message](${message.url})`)
-    .addFields(
-      { name: "Author", value: `<@${message.author.id}> (${message.author.id})`, inline: true },
-      { name: "Channel", value: `<#${message.channelId}>`, inline: true },
-      { name: "Attachments", value: String(attachments.length), inline: true }
-    )
-    .setTimestamp(new Date(createdAt));
-
+  const embed = buildEvidenceEmbed(message, savedById, createdAt, id, attachments, messageJson);
   const files = [
-    new AttachmentBuilder(path.join(directory, "message.json")),
-    new AttachmentBuilder(path.join(directory, "attachments.json")),
-    new AttachmentBuilder(path.join(directory, "evidence-card.svg"))
+    new AttachmentBuilder(transcriptPath, { name: "full-transcript.txt" }),
+    new AttachmentBuilder(cardPath, { name: "evidence-card.svg" }),
+    new AttachmentBuilder(path.join(directory, "message.json"), { name: "message.json" }),
+    new AttachmentBuilder(path.join(directory, "attachments.json"), { name: "attachments.json" }),
+    new AttachmentBuilder(path.join(directory, "integrity.json"), { name: "integrity.json" })
   ];
   for (const item of attachments) {
-    const stored = await findStoredFile(directory, item.stored_name);
-    files.push(new AttachmentBuilder(stored));
+    files.push(new AttachmentBuilder(path.join(directory, item.stored_name), { name: item.original_name || item.stored_name }));
   }
 
-  return { id, embed, files, attachments };
+  return { id, embed, files, attachments, transcriptPath, cardPath };
 }
 
-async function findStoredFile(directory, filename) {
-  const entries = await fs.readdir(directory);
-  const exact = entries.find(entry => entry === filename);
-  if (exact) return path.join(directory, exact);
-  const prefixed = entries.find(entry => entry.endsWith(`-${filename}`));
-  if (prefixed) return path.join(directory, prefixed);
-  throw new Error(`Stored attachment not found: ${filename}`);
-}
-
-module.exports = { saveEvidence };
+module.exports = { saveEvidence, messageType, buildEvidenceEmbed, MEDIA_WARNING };
