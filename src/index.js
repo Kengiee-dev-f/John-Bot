@@ -29,7 +29,10 @@ client.on(Events.InteractionCreate, async interaction => {
       ).all(interaction.user.id);
 
       const description = rows.length
-        ? rows.map((row, index) => `**${index + 1}.** \`${row.id}\` — ${row.author_tag}\n< t:${Math.floor(new Date(row.created_at).getTime() / 1000)}:R > • <#${row.channel_id}>\n[Original message](${row.message_url})`).join("\\n\\n").replace(/< t:(\\d+):R >/g, "<t:$1:R>")
+        ? rows.map((row, index) => {
+            const relativeTime = Math.floor(new Date(row.created_at).getTime() / 1000);
+            return `**${index + 1}.** \`${row.id}\` — ${row.author_tag}\n<t:${relativeTime}:R> • <#${row.channel_id}>\n[Original message](${row.message_url})`;
+          }).join("\n\n")
         : "You have not saved any evidence records yet.";
 
       await interaction.reply({ content: description, ephemeral: true, allowedMentions: { parse: [] } });
