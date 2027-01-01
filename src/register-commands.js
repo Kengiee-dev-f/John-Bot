@@ -55,16 +55,17 @@ async function main() {
   }
 
   const rest = new REST({ version: "10" }).setToken(DISCORD_TOKEN);
-
-  // User-installed application commands must be global. Do not register guild-scoped commands.
   await rest.put(Routes.applicationCommands(CLIENT_ID), {
     body: commands.map(command => command.toJSON())
   });
-
   console.log("Registered John-Bot global commands for USER_INSTALL.");
 }
 
-main().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { commands, USER_INSTALL_CONTEXTS };
