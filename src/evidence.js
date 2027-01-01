@@ -63,7 +63,7 @@ function cardSvg(message, recordId) {
 async function saveEvidence(message, savedById) {
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
-  const root = process.env.EVIDENCE_DIR || "./data/evidence";
+  const root = process.env.EVIDENCE_DIR || "/data/evidence";
   const directory = path.join(root, id);
   await fs.mkdir(directory, { recursive: true });
 
