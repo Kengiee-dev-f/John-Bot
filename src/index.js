@@ -1,6 +1,12 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits, Events, MessageContextMenuCommandInteraction } = require("discord.js");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const {
+  Client, GatewayIntentBits, Events,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder
+} = require("discord.js");
 const { saveEvidence } = require("./evidence");
+const { createInfractionModal, prepareInfraction } = require("./infraction");
 
 if (!process.env.DISCORD_TOKEN) {
   throw new Error("DISCORD_TOKEN is missing. Copy .env.example to .env and configure it.");
@@ -15,31 +21,90 @@ client.once(Events.ClientReady, readyClient => {
 });
 
 client.on(Events.InteractionCreate, async interaction => {
-  if (!interaction.isMessageContextMenuCommand()) return;
+  try {
+    if (interaction.isMessageContextMenuCommand()) {
+      if (interaction.commandName === "Save Evidence" || interaction.commandName === "Create Infraction Log") {
+        await interaction.deferReply({ ephemeral: true });
 
-  if (interaction.commandName === "Save Evidence") {
-    await interaction.deferReply({ ephemeral: true });
+        try {
+          const result = await saveEvidence(interaction.targetMessage, interaction.user.id);
 
-    try {
-      const result = await saveEvidence(interaction.targetMessage, interaction.user.id);
-      try {
-        await interaction.user.send({ embeds: [result.embed], files: result.files });
-        await interaction.editReply("Evidence saved and sent to your DMs.");
-      } catch (dmError) {
-        console.error("Evidence saved, but DM delivery failed:", dmError);
-        await interaction.editReply(`Evidence was saved as \`${result.id}\`, but I could not DM you. Check your privacy settings and retrieve it with a log command once available.`);
+          if (interaction.commandName === "Save Evidence") {
+            await interaction.user.send({ embeds: [result.embed], files: result.files });
+            await interaction.editReply("Evidence saved and sent to your DMs.");
+            return;
+          }
+
+          const row = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+              .setCustomId(`infraction_start:${result.id}`)
+              .setLabel("Complete Infraction Details")
+              .setStyle(ButtonStyle.Primary)
+          );
+
+          await interaction.user.send({
+            embeds: [result.embed],
+            content: "Evidence captured. Use the button below to complete the infraction report. Review every field before sharing it with staff.",
+            components: [row],
+            files: result.files
+          });
+          await interaction.editReply("Evidence captured. I sent you a private form in DMs.");
+        } catch (error) {
+          console.error("Evidence capture or DM delivery failed:", error);
+          const savedHint = error.evidenceId ? ` Evidence ID: ${error.evidenceId}.` : "";
+          await interaction.editReply(`I could not complete this action. Check my permissions, attachment accessibility, and your DM settings.${savedHint}`);
+        }
+        return;
       }
-    } catch (error) {
-      console.error("Evidence capture failed:", error);
-      await interaction.editReply("I could not save this evidence. Check the bot's permissions and attachment accessibility, then try again.");
     }
-  }
 
-  if (interaction.commandName === "Create Infraction Log") {
-    await interaction.reply({
-      ephemeral: true,
-      content: "Infraction Log workflow is being added. Evidence capture is available through **Save Evidence** for now."
-    });
+    if (interaction.isButton() && interaction.customId.startsWith("infraction_start:")) {
+      const evidenceId = interaction.customId.slice("infraction_start:".length);
+      interaction.showModal(createInfractionModal(evidenceId));
+      return;
+    }
+
+    if (interaction.isModalSubmit() && interaction.customId.startsWith("infraction_submit:")) {
+      const evidenceId = interaction.customId.slice("infraction_submit:".length);
+      const fields = {
+        targetUserId: interaction.fields.getTextInputValue("target_user_id").trim(),
+        level: interaction.fields.getTextInputValue("infraction_level").trim(),
+        punishment: interaction.fields.getTextInputValue("punishment").trim(),
+        reason: interaction.fields.getTextInputValue("reason").trim()
+      };
+
+      if (!/^\d{17,20}$/.test(fields.targetUserId)) {
+        await interaction.reply({ content: "Invalid target user ID. Please start the form again and enter a valid Discord user ID." });
+        return;
+      }
+
+      const result = prepareInfraction(evidenceId, interaction.user.id, fields);
+      const evidenceFiles = [];
+      const names = await fs.readdir(result.evidence.evidence_dir);
+      for (const name of names) {
+        if (["message.json", "attachments.json", "evidence-card.svg"].includes(name)) continue;
+        evidenceFiles.push(new AttachmentBuilder(path.join(result.evidence.evidence_dir, name)));
+      }
+
+      const reportPath = path.join(result.evidence.evidence_dir, `infraction-${result.id}.txt`);
+      await fs.writeFile(reportPath, result.report, "utf8");
+      evidenceFiles.unshift(new AttachmentBuilder(reportPath));
+
+      await interaction.reply({
+        content: `Infraction report **${result.id}** is ready. Review it before posting it in the appropriate ban-logs channel. No punishment was issued by the bot.`,
+        files: evidenceFiles,
+        allowedMentions: { parse: [] }
+      });
+      return;
+    }
+  } catch (error) {
+    console.error("Interaction failed:", error);
+    const message = "Something went wrong while processing this action. Please try again or contact the bot administrator.";
+    if (interaction.deferred || interaction.replied) {
+      await interaction.followUp({ content: message, ephemeral: true }).catch(() => {});
+    } else {
+      await interaction.reply({ content: message, ephemeral: true }).catch(() => {});
+    }
   }
 });
 
