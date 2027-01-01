@@ -17,5 +17,8 @@
     "discord.js": "^14.19.3",
     "better-sqlite3": "12.11.1",
     "dotenv": "^16.4.7"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
   }
 }
