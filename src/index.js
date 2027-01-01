@@ -223,7 +223,7 @@ client.on(Events.InteractionCreate, async interaction => {
       const infractionEmbed = new EmbedBuilder()
         .setColor(0x5865f2)
         .setTitle(`${icon("jb_shield_check")} INFRACTION REPORT`)
-        .setDescription("Report ID: " + result.id + "\\nReview the attached report before posting it in the appropriate ban-logs channel. No punishment was issued by the app.");
+        .setDescription("Report ID: " + result.id + "\nReview the attached report before posting it in the appropriate ban-logs channel. No punishment was issued by the app.");
       await deliverToDmOrFallback(
         interaction,
         {
