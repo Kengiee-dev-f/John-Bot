@@ -1,37 +1,64 @@
 # John-Bot — Naramo Trail Logger
 
-A Discord moderation-assistance bot with two private workflows:
+John-Bot is a Discord moderation-assistance bot. All user-facing commands and reports are in English.
 
-- **Evidence Logger** — save a selected message, its available metadata, and original attachments.
-- **Infraction Logger** — prepare a moderation report for staff review. The bot never issues punishments automatically.
+## Features
+
+### Evidence Logger
+- Right-click a message and choose **Apps → Save Evidence**.
+- Saves message metadata, the API-exposed raw message JSON, embeds where available, message/channel/author IDs, timestamp, message link, and attachment metadata.
+- Downloads original attachments immediately and stores them separately.
+- Writes a SHA-256 integrity manifest for the saved message JSON and original attachments. Hashes can reveal later file changes; they do not independently prove message authenticity.
+- Generates an evidence-card SVG representation. It is not a real Discord screenshot.
+- DMs the saved record to the person who requested it.
+
+### Infraction Logger
+- Right-click a message and choose **Apps → Create Infraction Log**.
+- Captures the evidence first, then sends a private DM with a button to open the report form.
+- The form asks for target user ID, infraction level, punishment issued, and reason.
+- Produces a ready-to-review report with the evidence files.
+- Does not automatically punish users or infer points from LI/MI/HI/SI. Staff must review the classification and punishment.
+
+### Private retrieval
+- `/mylogs` lists your latest saved evidence records.
+- `/getlog evidence_id:<ID>` sends one of your saved records to your DMs.
+- Users can only retrieve records they personally saved.
 
 ## Requirements
 
 - Node.js 20+
 - A Discord application and bot token
-- Message Context Menu commands enabled for the application
 - The bot installed in each server where it should collect evidence
-- The bot needs access to the selected message and permission to send DMs to the user saving it
+- The bot needs permission to view the relevant channel and access the selected message/attachments
+- The user must allow DMs from the bot for private delivery
 
 ## Setup
 
 1. Copy `.env.example` to `.env` and fill in the values.
 2. Run `npm install`.
-3. Run `npm run register` to register the message context-menu commands.
+3. Run `npm run register` to register the commands.
 4. Run `npm start`.
 
-For guild-only testing, set `GUILD_ID`. Leave it blank to register global commands.
+Set `GUILD_ID` for guild-only command registration while testing. Leave it blank for global commands.
 
-## Storage
+## Environment variables
 
-Evidence metadata is stored in SQLite. Original attachments are downloaded immediately into `EVIDENCE_DIR`, because Discord CDN URLs may expire. Back up both the SQLite database and evidence directory.
+- `DISCORD_TOKEN` — bot token
+- `CLIENT_ID` — Discord application ID
+- `GUILD_ID` — optional test server ID
+- `EVIDENCE_DIR` — evidence file directory (default: `./data/evidence`)
+- `DATABASE_PATH` — SQLite database path (default: `./data/john-bot.sqlite`)
 
-The bot records the message data exposed by Discord; it cannot recover deleted content, hidden data, or information the bot/API is not allowed to access. Generated evidence cards are representations, not authentic Discord screenshots.
+## Storage and deployment
 
-## Deployment
+Use a persistent disk/volume for `data/`. Back up both the SQLite database and evidence directory. Evidence may be lost if the host replaces the container without persistent storage.
 
-Use a persistent disk/volume for `data/`. Without persistent storage, evidence may be lost when the host rebuilds or replaces the container. Never commit `.env` or the database/evidence directory.
+Never commit `.env`, the database, or evidence files.
+
+## Important limitations
+
+The bot can only save data Discord exposes to the application. It cannot recover deleted messages, hidden content, or unavailable attachment data. Large files or restrictive DM settings may prevent delivery even when local evidence storage succeeded. Generated evidence cards are representations, not authentic Discord screenshots.
 
 ## Current status
 
-Initial project scaffold. Evidence capture and report workflows are being implemented incrementally.
+Initial implementation is committed to GitHub. It has not yet been deployed or tested against a live Discord application. Command registration and runtime configuration are still required.
