@@ -13,10 +13,8 @@ if (!process.env.DISCORD_TOKEN) {
   throw new Error("DISCORD_TOKEN is missing. Copy .env.example to .env and configure it.");
 }
 
-const OWNER_USER_ID = process.env.OWNER_USER_ID;
-if (!OWNER_USER_ID || !/^\d{17,20}$/.test(OWNER_USER_ID)) {
-  throw new Error("OWNER_USER_ID must be set to your Discord user ID in the environment.");
-}
+// Hard-coded owner allowlist. Do not move this value to environment variables.
+const OWNER_USER_ID = "1191814686644117537";
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages]
