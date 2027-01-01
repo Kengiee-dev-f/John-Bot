@@ -51,7 +51,7 @@ client.on(Events.InteractionCreate, async interaction => {
       const files = names.map(name => new AttachmentBuilder(path.join(record.evidence_dir, name)));
       const embed = {
         title: "Evidence record retrieved",
-        description: `Evidence ID: \`${record.id}\`\\n[Open original message](${record.message_url})`,
+        description: `Evidence ID: \`${record.id}\`\n[Open original message](${record.message_url})`,
         fields: [
           { name: "Author", value: `${record.author_tag} (${record.author_id})`, inline: true },
           { name: "Channel ID", value: record.channel_id, inline: true },
