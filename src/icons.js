@@ -19,18 +19,11 @@ function decodePngPayload(base64) {
     throw new Error("Invalid PNG signature");
   }
 
-  // Some embedded assets contain harmless trailing bytes after IEND.
-  // PNG.sync.read is strict about those bytes, so pass only the complete PNG.
-  let offset = 8;
-  while (offset + 12 <= input.length) {
-    const length = input.readUInt32BE(offset);
-    const chunkEnd = offset + 12 + length;
-    if (chunkEnd > input.length) throw new Error("Truncated PNG chunk");
-    const type = input.toString("ascii", offset + 4, offset + 8);
-    if (type === "IEND") return PNG.sync.read(input.subarray(0, chunkEnd));
-    offset = chunkEnd;
-  }
-  throw new Error("PNG is missing its IEND chunk");
+  // Keep the PNG through its complete IEND chunk and discard any trailing padding.
+  const endMarker = Buffer.from([0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
+  const endIndex = input.indexOf(endMarker, 8);
+  if (endIndex < 0) throw new Error("PNG is missing its IEND chunk");
+  return PNG.sync.read(input.subarray(0, endIndex + endMarker.length));
 }
 
 function outlinedPng(base64, radius = 2) {
