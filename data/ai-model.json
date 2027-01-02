@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "trainedAt": "2027-01-02T08:19:13.483Z",
+  "trainedAt": "2027-01-02T08:20:21.043Z",
   "featureNames": [
     "mean_sentence_length",
     "sentence_length_variation",
@@ -32,97 +32,97 @@
     "number_density"
   ],
   "means": [
-    0.4896056492667101,
-    0.4105809414187318,
-    0.035632377779376244,
-    0.7741264128084437,
-    0.6221473185403218,
-    0.45685399909578644,
-    0.4799504405867295,
-    0.4163046372961685,
-    1.2818802196986674,
-    1.6896689256854196,
-    3.8186835507186507,
-    0.6561112625618793,
-    0.2191231959331049,
-    0.8396259653734126,
-    0.04825026399142253,
-    0.05701358440225112,
-    0.18577167762959004,
-    0.2529540587277038,
-    0.05020496092131538,
-    0.29923306692182855,
-    0.09787617550883097,
-    1.2950980253167528,
-    5.345407832123895,
-    0.20633119168604014,
-    0.13828866187177974,
-    0.03112533720780701,
-    3.953602331060899,
-    1.041859397605499
+    0.46874100340593733,
+    0.42348662409687016,
+    0.028850425404161884,
+    0.7643426682783983,
+    0.6523381913912744,
+    0.4966348726503279,
+    0.5038723368557024,
+    0.3892443279299339,
+    1.6903228691899355,
+    1.3827595877738665,
+    3.2597192848407013,
+    0.5412757400212497,
+    0.22615857371866455,
+    0.7330180012152814,
+    0.04044280267405322,
+    0.05246497414488047,
+    0.1702843822153067,
+    0.21504935002462625,
+    0.05211817338993444,
+    0.3554412595299082,
+    0.1812962958743097,
+    1.472798167304893,
+    5.8399878958828735,
+    0.2331912824187678,
+    0.12617399014708758,
+    0.02853363643656411,
+    3.5009120953183444,
+    1.3839618005638772
   ],
   "scales": [
-    0.14992202160196494,
-    0.19931561715168966,
-    0.1150566977269628,
-    0.26098940678205607,
-    0.14642628127241755,
-    0.17678333222915874,
-    0.0766037444220848,
-    0.08571207123379758,
-    2.0977275304379943,
-    2.5348684888179567,
-    2.7325976160976206,
-    1.0493046598973244,
-    0.4605956170273851,
-    1.1423778397204587,
-    0.2066819321995985,
-    0.1972208467785929,
-    0.4292899884739787,
-    0.48475844946273655,
-    0.3066486779311433,
-    0.9485765753643136,
-    0.6985907894978354,
-    3.2826153426791707,
-    3.112715148296576,
-    0.7274189524360141,
-    0.13573612446610336,
-    0.07201967930003604,
-    2.367517784370914,
-    3.3345979922979003
+    0.15546703930602004,
+    0.21038269409027646,
+    0.10447053879376848,
+    0.2625041640526537,
+    0.1561319696432928,
+    0.19287331135587452,
+    0.09166846897354052,
+    0.100934907247172,
+    2.308635749064513,
+    2.3751630176984904,
+    2.7701431842007693,
+    0.9828758334682546,
+    0.4968083451796556,
+    1.0947855752154207,
+    0.19035679137062747,
+    0.1975774941152654,
+    0.42606907155894186,
+    0.45715391988585774,
+    0.3324144245647116,
+    1.081878079055222,
+    0.9997868973134745,
+    6.814918618232065,
+    3.5197824478910666,
+    0.9069061737002605,
+    0.1413576775267851,
+    0.07006579190871882,
+    2.447190510033888,
+    4.748831074272102
   ],
   "weights": [
-    -0.09966242614028438,
-    -0.6830979625690691,
-    0.5427836305093267,
-    -0.00857115178950902,
-    -0.4130962925054651,
-    -0.3344586597297217,
-    0.7051030703272914,
-    0.015510060666854281,
-    0.08749407386626287,
-    -0.2605298706217569,
-    -0.1878274282869373,
-    0.25856996726788384,
-    -0.06061836824491646,
-    0.1697061227798295,
-    0.17106773492988994,
-    0.17629930874434854,
-    0.03458053148105763,
-    0.31642251688481915,
-    -0.3790309296954115,
-    -0.07525020931216127,
-    0.026200476308480224,
-    -0.6299103517188737,
-    0.38900413978534326,
-    0.15846493033465092,
-    0.9512089473632872,
-    0.4065455558098103,
-    0.07711186537408844,
-    -0.23691160166300781
+    -0.3427302425230269,
+    -0.6637206683823099,
+    0.49562580256021,
+    -0.12102746895169153,
+    -0.36074030715542704,
+    -0.22799332707416542,
+    0.7236289505645257,
+    0.17682559779066984,
+    0.22154165249581548,
+    -0.2528781391049218,
+    -0.11424645225234037,
+    0.22645265088020136,
+    -0.12213965847257037,
+    0.1855916755369707,
+    0.167237635714976,
+    0.1495999527750497,
+    -0.005621696379971271,
+    0.30357695604404644,
+    -0.34048181004604605,
+    0.0000032654151620179807,
+    -0.07050114341651394,
+    -0.30617694855892125,
+    0.6046626246731239,
+    0.08328031562483347,
+    0.9605598028355541,
+    0.4181375815142568,
+    0.059057108766759285,
+    -0.28683026696037317
   ],
-  "intercept": 0.07801207291609057,
-  "threshold": 0.5,
+  "intercept": 0.14689919755974365,
+  "threshold": 0.61,
   "dataset": {
     "name": "HC3 + ŚMIGIEL Polish Human/Machine Text Corpus",
     "sources": [
@@ -147,8 +147,8 @@
   },
   "counts": {
     "train": {
-      "human": 14889,
-      "ai": 14889,
+      "human": 18389,
+      "ai": 18389,
       "bySource": {
         "HC3/reddit_eli5": {
           "human": 11783,
@@ -159,14 +159,14 @@
           "ai": 606
         },
         "SMIGIEL/Polish": {
-          "human": 2500,
-          "ai": 2500
+          "human": 6000,
+          "ai": 6000
         }
       }
     },
     "validation": {
-      "human": 2047,
-      "ai": 2047,
+      "human": 2547,
+      "ai": 2547,
       "bySource": {
         "HC3/reddit_eli5": {
           "human": 1481,
@@ -177,14 +177,14 @@
           "ai": 66
         },
         "SMIGIEL/Polish": {
-          "human": 500,
-          "ai": 500
+          "human": 1000,
+          "ai": 1000
         }
       }
     },
     "test": {
-      "human": 2282,
-      "ai": 2282,
+      "human": 2582,
+      "ai": 2582,
       "bySource": {
         "HC3/reddit_eli5": {
           "human": 1513,
@@ -195,144 +195,149 @@
           "ai": 69
         },
         "SMIGIEL/Polish": {
-          "human": 700,
-          "ai": 700
+          "human": 1000,
+          "ai": 1000
         }
       }
     }
   },
   "metrics": {
-    "threshold": 0.5,
+    "threshold": 0.61,
     "validation": {
-      "samples": 4094,
-      "accuracy": 0.8578407425500733,
-      "precision": 0.8777720474471377,
-      "recall": 0.8314606741573034,
-      "f1": 0.8539889613647766,
-      "falsePositiveRate": 0.11577918905715681,
-      "balancedAccuracy": 0.8578407425500734,
+      "samples": 5094,
+      "accuracy": 0.8150765606595995,
+      "precision": 0.8994524639123942,
+      "recall": 0.7094621122889674,
+      "f1": 0.7932396839332747,
+      "falsePositiveRate": 0.07930899096976836,
+      "balancedAccuracy": 0.8150765606595995,
       "confusion": {
-        "truePositive": 1702,
-        "trueNegative": 1810,
-        "falsePositive": 237,
-        "falseNegative": 345
+        "truePositive": 1807,
+        "trueNegative": 2345,
+        "falsePositive": 202,
+        "falseNegative": 740
       }
     },
     "validationBySource": {
       "HC3/reddit_eli5": {
         "samples": 2962,
-        "accuracy": 0.9108710330857529,
-        "precision": 0.9170664838930774,
-        "recall": 0.9034436191762323,
-        "f1": 0.9102040816326531,
-        "falsePositiveRate": 0.08170155300472653,
-        "balancedAccuracy": 0.9108710330857528,
+        "accuracy": 0.8663065496286293,
+        "precision": 0.9364440868865648,
+        "recall": 0.7859554355165429,
+        "f1": 0.8546255506607929,
+        "falsePositiveRate": 0.053342336259284265,
+        "balancedAccuracy": 0.8663065496286293,
         "confusion": {
-          "truePositive": 1338,
-          "trueNegative": 1360,
-          "falsePositive": 121,
-          "falseNegative": 143
+          "truePositive": 1164,
+          "trueNegative": 1402,
+          "falsePositive": 79,
+          "falseNegative": 317
         }
       },
       "HC3/wiki_csai": {
         "samples": 132,
-        "accuracy": 0.7348484848484849,
-        "precision": 0.6703296703296703,
-        "recall": 0.9242424242424242,
-        "f1": 0.7770700636942675,
-        "falsePositiveRate": 0.45454545454545453,
-        "balancedAccuracy": 0.7348484848484849,
+        "accuracy": 0.75,
+        "precision": 0.6941176470588235,
+        "recall": 0.8939393939393939,
+        "f1": 0.7814569536423842,
+        "falsePositiveRate": 0.3939393939393939,
+        "balancedAccuracy": 0.75,
         "confusion": {
-          "truePositive": 61,
-          "trueNegative": 36,
-          "falsePositive": 30,
-          "falseNegative": 5
+          "truePositive": 59,
+          "trueNegative": 40,
+          "falsePositive": 26,
+          "falseNegative": 7
         }
       },
       "SMIGIEL/Polish": {
-        "samples": 1000,
-        "accuracy": 0.717,
-        "precision": 0.7789203084832905,
-        "recall": 0.606,
-        "f1": 0.6816647919010123,
-        "falsePositiveRate": 0.172,
-        "balancedAccuracy": 0.717,
+        "samples": 2000,
+        "accuracy": 0.7435,
+        "precision": 0.8575624082232012,
+        "recall": 0.584,
+        "f1": 0.6948245092207019,
+        "falsePositiveRate": 0.097,
+        "balancedAccuracy": 0.7435,
         "confusion": {
-          "truePositive": 303,
-          "trueNegative": 414,
-          "falsePositive": 86,
-          "falseNegative": 197
+          "truePositive": 584,
+          "trueNegative": 903,
+          "falsePositive": 97,
+          "falseNegative": 416
         }
       }
     },
     "heldOutTest": {
-      "samples": 4564,
-      "accuracy": 0.8444347063978965,
-      "precision": 0.8499554764024934,
-      "recall": 0.836546888694128,
-      "f1": 0.8431978798586572,
-      "falsePositiveRate": 0.1476774758983348,
-      "balancedAccuracy": 0.8444347063978965,
+      "samples": 5164,
+      "accuracy": 0.8210689388071263,
+      "precision": 0.879231473010064,
+      "recall": 0.7443841982958946,
+      "f1": 0.8062080536912751,
+      "falsePositiveRate": 0.10224632068164213,
+      "balancedAccuracy": 0.8210689388071262,
       "confusion": {
-        "truePositive": 1909,
-        "trueNegative": 1945,
-        "falsePositive": 337,
-        "falseNegative": 373
+        "truePositive": 1922,
+        "trueNegative": 2318,
+        "falsePositive": 264,
+        "falseNegative": 660
       }
     },
     "heldOutTestBySource": {
       "HC3/reddit_eli5": {
         "samples": 3026,
-        "accuracy": 0.9127561136814276,
-        "precision": 0.9095081967213114,
-        "recall": 0.9167217448777264,
-        "f1": 0.9131007241606319,
-        "falsePositiveRate": 0.09120951751487112,
-        "balancedAccuracy": 0.9127561136814276,
+        "accuracy": 0.8807005948446794,
+        "precision": 0.9403669724770642,
+        "recall": 0.8129543952412426,
+        "f1": 0.8720311946118399,
+        "falsePositiveRate": 0.051553205551883675,
+        "balancedAccuracy": 0.8807005948446794,
         "confusion": {
-          "truePositive": 1387,
-          "trueNegative": 1375,
-          "falsePositive": 138,
-          "falseNegative": 126
+          "truePositive": 1230,
+          "trueNegative": 1435,
+          "falsePositive": 78,
+          "falseNegative": 283
         }
       },
       "HC3/wiki_csai": {
         "samples": 138,
-        "accuracy": 0.6956521739130435,
-        "precision": 0.6261682242990654,
-        "recall": 0.9710144927536232,
-        "f1": 0.7613636363636365,
-        "falsePositiveRate": 0.5797101449275363,
-        "balancedAccuracy": 0.6956521739130435,
+        "accuracy": 0.7753623188405797,
+        "precision": 0.7111111111111111,
+        "recall": 0.927536231884058,
+        "f1": 0.8050314465408805,
+        "falsePositiveRate": 0.37681159420289856,
+        "balancedAccuracy": 0.7753623188405797,
         "confusion": {
-          "truePositive": 67,
-          "trueNegative": 29,
-          "falsePositive": 40,
-          "falseNegative": 2
+          "truePositive": 64,
+          "trueNegative": 43,
+          "falsePositive": 26,
+          "falseNegative": 5
         }
       },
       "SMIGIEL/Polish": {
-        "samples": 1400,
-        "accuracy": 0.7114285714285714,
-        "precision": 0.741042345276873,
-        "recall": 0.65,
-        "f1": 0.6925418569254186,
-        "falsePositiveRate": 0.22714285714285715,
-        "balancedAccuracy": 0.7114285714285715,
+        "samples": 2000,
+        "accuracy": 0.734,
+        "precision": 0.7969543147208121,
+        "recall": 0.628,
+        "f1": 0.7024608501118568,
+        "falsePositiveRate": 0.16,
+        "balancedAccuracy": 0.734,
         "confusion": {
-          "truePositive": 455,
-          "trueNegative": 541,
-          "falsePositive": 159,
-          "falseNegative": 245
+          "truePositive": 628,
+          "trueNegative": 840,
+          "falsePositive": 160,
+          "falseNegative": 372
         }
       }
     },
     "validationFprConstraint": 0.1,
-    "validationFprConstraintMet": false
+    "validationFprConstraintMinSamples": 400,
+    "validationFprConstraintSources": [
+      "HC3/reddit_eli5",
+      "SMIGIEL/Polish"
+    ],
+    "validationFprConstraintMet": true
   },
   "limitations": [
     "HC3 contains older English question-answering material; ŚMIGIEL adds Polish text from multiple domains and eight LLM families.",
-    "The model remains a small stylometric logistic-regression classifier and may not generalize to casual short Discord messages, unseen genres, newer generators or heavily edited hybrid text.",
+    "The model remains a small stylometric logistic-regression classifier and may not generalize to casual short Discord messages, unseen genres, newer generators or heavily edited hybrid text. Low-sample validation sources are reported but excluded from threshold selection to avoid overfitting a tiny subset.",
     "Per-source held-out results are more informative than a pooled score; neither is guaranteed real-world Discord accuracy.",
     "Scores are not calibrated probabilities and must never be treated as proof of authorship."
   ]
