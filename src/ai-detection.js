@@ -51,7 +51,7 @@ function analyzeText(text){
  return{
   rate,
   label:selectedModel?(score>=cutoff?"Above learned AI-style threshold":"Below learned AI-style threshold"):(rate>=70?"High AI-like score":rate>=45?"Moderate AI-like score":"Low AI-like score"),
-  note:selectedModel?"Language-routed trained style classifier score, not a calibrated probability or proof of AI authorship. Held-out results are corpus-specific, not guaranteed Discord accuracy.":"Fallback heuristic score, not a calibrated probability or proof of AI authorship.",
+  note:selectedModel?"Language-routed trained style classifier score; not a calibrated probability and not proof of AI authorship. Held-out results are corpus-specific, not guaranteed Discord accuracy.":"Fallback heuristic score, not a calibrated probability or proof of AI authorship.",
   signals,referenceSimilarity:Math.round(similarity*100),modelTrained:Boolean(selectedModel),modelLanguage:languageLabel,
   modelDataset:selectedModel?selectedModel.dataset.name:(model?model.dataset.name:null),
   modelMetrics:selectedModel?selectedModel.metrics:(model?model.metrics:null)
