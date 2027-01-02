@@ -61,8 +61,9 @@ async function readSmigielFile(split,examples,seen){
   seen.add(id);counts[target][label===0?"human":"ai"]++;
   examples[target].push({text,label,source:"SMIGIEL/Polish"});
  }
- const extra=await keyIterator.next();
- if(!extra.done)throw new Error("ŚMIGIEL has more labels than texts in "+split+".");
+ let extra=await keyIterator.next();
+ while(!extra.done&&!String(extra.value).trim())extra=await keyIterator.next();
+ if(!extra.done)throw new Error("ŚMIGIEL has more non-empty labels than text rows in "+split+" after "+rows+" text rows; next label: "+String(extra.value).slice(0,20));
  console.log("ŚMIGIEL "+split+": "+rows+" rows; "+JSON.stringify(counts));
  for(const target of targets)if(counts[target].human<Math.min(SMIGIEL_LIMITS[target],200)||counts[target].ai<Math.min(SMIGIEL_LIMITS[target],200))throw new Error("Not enough balanced ŚMIGIEL examples in "+target+": "+JSON.stringify(counts[target]));
  return counts;
