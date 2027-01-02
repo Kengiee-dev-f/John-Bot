@@ -7,7 +7,7 @@ const DATASETS=[
  {name:"wiki_csai",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3/resolve/main/wiki_csai.jsonl",sourceLicense:"Wikipedia-derived; CC BY-SA applies"},
  {name:"reddit_eli5",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3/resolve/main/reddit_eli5.jsonl",sourceLicense:"ELI5-derived; BSD source terms apply"}
 ];
-const MIN_WORDS=35,MIN_CHARS=180,LONG_MESSAGE_WORDS=60,TARGET_LONG_RECALL=0.93,MAX_PAIRS=30000;
+const MIN_WORDS=35,MIN_CHARS=180,LONG_MESSAGE_WORDS=60,TARGET_LONG_RECALL=0.96,MAX_PAIRS=30000;
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function chooseAnswer(values){if(!Array.isArray(values))return null;return values.find(v=>typeof v==="string"&&v.trim().length>=MIN_CHARS&&tokenize(v).length>=MIN_WORDS)?.trim()||null;}
 async function readDataset(dataset,examples,seen){
@@ -117,7 +117,7 @@ async function main(){
     const item=examples.train[i],predictedAI=predict(item,model)>=threshold;
     const wrong=predictedAI!==(item.label===1),isLong=tokenize(item.text).length>=LONG_MESSAGE_WORDS;
     if(wrong){
-     const multiplier=item.label===1?(isLong?3.0:2.2):(isLong?1.35:1.55);
+     const multiplier=item.label===1?(isLong?3.5:2.2):(isLong?1.35:1.55);
      sampleWeights[i]=Math.min(10,sampleWeights[i]*multiplier);
     }else{
      sampleWeights[i]=Math.max(.35,sampleWeights[i]*.96);
