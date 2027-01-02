@@ -9,17 +9,114 @@ const ICONS = {
   jb_file_text: "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAABgUlEQVR42u3dYa6CMBCFUSDuf8v1v4mJxAIzvees4Pn4nJZQddsAAAAAgPXtVf6QMcZo98/b9717AIf3wH/RdgxXAKZXjSWg+7tnhSXBBAgPWgDhEQggPIKye4CK6+nZC9thT2AChE8CAYRHIIDwCAQQHoEAZu2mf9jwVYxAAOERCCA8AgGERyCA8AgEEB6BAMIjEEB4BAIIj+Dl0swx6+KNMcadTxFNgHACWHiaCAAB3L2RE4AIBCCCPtwGPhiBZwFYAhAAAkAACAABIAAEgAAQAAJAAAgAASAArtD+QEi1z9t3Oy1kAlgCEAACQAC4C+hnxU/rmAAIAAEgAASAABAAAkAACAABMJETQZM5EYQlAAEgAASAuwC7bhMAASAABIAAEAACQAAIAAEgAB7lRNBJfjYOSwACQAAIAHcBT3MiyARAAAgAASAABIAAEAACQAAIAAEgAL4o+zSw2rd/mQAIAAGwmMdP01jrPy7IzSecjrQX7OIXXAJEAAAAAABwpTdlzYDX6BP7rwAAAABJRU5ErkJggg=="
 };
 
+
+// Add a subtle black silhouette stroke around the white glyphs.
+// The source assets are 8-bit RGBA PNGs; this keeps the original artwork intact.
+function outlinedPng(base64) {
+  const zlib = require("node:zlib");
+  const input = Buffer.from(base64, "base64");
+  const signature = input.subarray(0, 8);
+  let width = 0, height = 0, bitDepth = 0, colorType = 0, interlace = 0;
+  const idats = [];
+  for (let p = 8; p < input.length;) {
+    const length = input.readUInt32BE(p);
+    const type = input.toString("ascii", p + 4, p + 8);
+    const data = input.subarray(p + 8, p + 8 + length);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      bitDepth = data[8];
+      colorType = data[9];
+      interlace = data[12];
+    } else if (type === "IDAT") idats.push(data);
+    p += 12 + length;
+  }
+  if (bitDepth !== 8 || colorType !== 6 || interlace !== 0) {
+    throw new Error("Unsupported icon PNG format; expected non-interlaced RGBA PNG");
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idats));
+  const stride = width * 4;
+  const pixels = Buffer.alloc(height * stride);
+  const paeth = (a, b, c) => {
+    const q = a + b - c, da = Math.abs(q - a), db = Math.abs(q - b), dc = Math.abs(q - c);
+    return da <= db && da <= dc ? a : db <= dc ? b : c;
+  };
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    for (let x = 0; x < stride; x++) {
+      const v = raw[y * (stride + 1) + 1 + x];
+      const a = x >= 4 ? pixels[y * stride + x - 4] : 0;
+      const b = y ? pixels[(y - 1) * stride + x] : 0;
+      const c = y && x >= 4 ? pixels[(y - 1) * stride + x - 4] : 0;
+      let predictor = 0;
+      if (filter === 1) predictor = a;
+      else if (filter === 2) predictor = b;
+      else if (filter === 3) predictor = Math.floor((a + b) / 2);
+      else if (filter === 4) predictor = paeth(a, b, c);
+      else if (filter !== 0) throw new Error("Unsupported PNG filter");
+      pixels[y * stride + x] = (v + predictor) & 255;
+    }
+  }
+  const alpha = new Uint8Array(width * height);
+  for (let i = 0; i < alpha.length; i++) alpha[i] = pixels[i * 4 + 3];
+  const output = Buffer.from(pixels);
+  const radius = 2;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = y * width + x;
+    if (alpha[i] !== 0) continue;
+    let edge = false;
+    for (let dy = -radius; dy <= radius && !edge; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        if (dx * dx + dy * dy > radius * radius) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height && alpha[ny * width + nx] > 24) {
+          edge = true; break;
+        }
+      }
+    }
+    if (edge) {
+      const o = i * 4;
+      output[o] = 0; output[o + 1] = 0; output[o + 2] = 0; output[o + 3] = 255;
+    }
+  }
+  const crcTable = outlinedPng.crcTable || (outlinedPng.crcTable = Array.from({length:256}, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    return c >>> 0;
+  }));
+  const crc32 = buffer => {
+    let c = 0xffffffff;
+    for (const byte of buffer) c = crcTable[(c ^ byte) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const name = Buffer.from(type);
+    const out = Buffer.alloc(data.length + 12);
+    out.writeUInt32BE(data.length, 0); name.copy(out, 4); data.copy(out, 8);
+    out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; ihdr[9] = 6;
+  const scanlines = Buffer.alloc(height * (stride + 1));
+  for (let y = 0; y < height; y++) output.copy(scanlines, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+  return Buffer.concat([signature, chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(scanlines)), chunk("IEND", Buffer.alloc(0))]);
+}
+
 const emojiIds = new Map();
 
 async function registerAppEmojis(client) {
   await client.application.fetch();
   const existing = await client.application.emojis.fetch();
   for (const [name, image] of Object.entries(ICONS)) {
-    let emoji = existing.find(item => item.name === name);
+    // Use a new emoji name so Discord does not keep serving the previous unoutlined image.
+    const outlinedName = `${name}_outlined`;
+    let emoji = existing.find(item => item.name === outlinedName);
     if (!emoji) {
       emoji = await client.application.emojis.create({
-        attachment: Buffer.from(image, "base64"),
-        name
+        attachment: outlinedPng(image),
+        name: outlinedName
       });
     }
     emojiIds.set(name, emoji.id);
