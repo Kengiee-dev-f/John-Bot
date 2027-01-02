@@ -1,26 +1,27 @@
 # John-Bot AI text detector
 
-The detector uses a small, locally executed logistic-regression classifier trained from the English Human ChatGPT Comparison Corpus (HC3). It does not call an AI API.
+The detector uses a small, locally executed logistic-regression classifier trained on English HC3 data and the Polish ŚMIGIEL corpus. It does not call an AI API and does not download datasets when the Discord bot starts.
 
 ## Training
 
-Run \`node scripts/train-ai-model.js\` with Node.js 20+ and an internet connection. The script downloads the selected HC3 subsets (\`wiki_csai\` and \`reddit_eli5\`), extracts linguistic/style features, splits by question into training, validation and held-out test sets, trains a logistic-regression classifier, selects a threshold on validation data with a false-positive-rate constraint, and writes:
+Run \`node scripts/train-ai-model.js\` with Node.js 20+ and an internet connection. The trainer:
+- Downloads the selected HC3 subsets (\`wiki_csai\` and \`reddit_eli5\`).
+- Retrieves official train, validation and test splits from ŚMIGIEL through the Hugging Face dataset viewer API.
+- Adds Polish-aware stopword, pronoun, transition, hedge, framing, conclusion and passive-voice patterns.
+- Uses the dataset's existing split boundaries, trains logistic regression, and chooses a shared threshold only when each validation source has a false-positive rate at or below 10%.
+- Writes \`data/ai-model.json\` and \`data/ai-training-report.json\`, including pooled and per-source metrics.
 
-- \`data/ai-model.json\` — weights used by John-Bot.
-- \`data/ai-training-report.json\` — sample counts and held-out evaluation metrics.
+GitHub Actions runs training on the dedicated \`train/ai-detector-polish-20270102\` branch and commits the resulting small JSON weights. The live Discord bot only loads those weights; no training dataset or paid API is required at runtime.
 
-GitHub Actions runs this training workflow on the dedicated \`train/ai-detector-v2\` branch and commits the generated model. The live Discord bot only loads the small JSON weights; it does not download the dataset during startup.
+## Datasets and attribution
 
-## Dataset and attribution
-
-Human ChatGPT Comparison Corpus (HC3), Guo et al. (2023): https://huggingface.co/datasets/Hello-SimpleAI/HC3
-Paper: https://arxiv.org/abs/2301.07597
-Dataset card license: CC BY-SA 4.0. Source-specific licenses/restrictions apply; this pipeline selects the Wikipedia-derived \`wiki_csai\` and ELI5-derived \`reddit_eli5\` subsets and records source attribution in the model metadata.
+- Human ChatGPT Comparison Corpus (HC3), Guo et al. (2023): https://huggingface.co/datasets/Hello-SimpleAI/HC3. Dataset card license: CC BY-SA 4.0; source-specific restrictions apply. The selected subsets are Wikipedia-derived \`wiki_csai\` and ELI5-derived \`reddit_eli5\`.
+- ŚMIGIEL: https://huggingface.co/datasets/strebeyko/smigiel. 64,538 Polish human-written and machine-generated texts across multiple domains and eight LLM families. License: CC BY 4.0. Paper: Strebeyko, Wróblewska & Przybyła (2026), LREC 2026, DOI 10.63317/3p7ghe9pfm8v.
 
 ## Important limitations
 
-- HC3 is an older, English, question-answering dataset. It does not represent every current AI model, casual chat, gaming chat, Polish writing, or heavily edited text.
-- A held-out score measures performance on held-out examples from this dataset, not guaranteed real-world accuracy.
+- The Polish corpus substantially improves language relevance but does not represent every Discord style, gaming slang, short message, new generator, or edited human/AI hybrid.
+- Pooled and per-source held-out results describe those datasets only; they are not guaranteed real-world Discord accuracy.
 - The output is an AI-style score, not a calibrated probability and never proof that a person used AI.
 - Short messages are not scored. The current minimum is 35 words and 180 characters.
 - The 30 hand-written reference examples remain a secondary style reference only; exact wording is not matched.
