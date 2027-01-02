@@ -76,13 +76,13 @@ client.on(Events.InteractionCreate, async interaction => {
           },
           {
             name: "Detector Language",
-            value: detection.modelLanguage || "Unknown",
+            value: detection.language || detection.modelLanguage || "Unknown",
             inline: true
           },
           {
             name: "Detector Model",
             value: detection.modelTrained
-              ? "Language-specific logistic-regression classifier • 28 features"
+              ? "English-only logistic-regression classifier • 28 features"
               : "Fallback heuristic — trained model unavailable",
             inline: false
           },
