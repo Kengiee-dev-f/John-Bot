@@ -46,26 +46,8 @@ client.on(Events.InteractionCreate, async interaction => {
       return;
     }
 
-    if (interaction.isChatInputCommand() && interaction.commandName === "info") {
-      const messageId = interaction.options.getString("message_id", true).trim();
-      if (!/^\d{17,20}$/.test(messageId)) {
-        await interaction.reply({ content: "That does not look like a valid Discord message ID.", ephemeral: true });
-        return;
-      }
-      if (!interaction.channel?.messages?.fetch) {
-        await interaction.reply({ content: "I cannot read messages in this channel.", ephemeral: true });
-        return;
-      }
-
-      await interaction.deferReply({ ephemeral: true });
-      let message;
-      try {
-        message = await interaction.channel.messages.fetch(messageId);
-      } catch {
-        await interaction.editReply("I could not find or read that message in this channel. Make sure the ID belongs to this channel and John-Bot can access its message history.");
-        return;
-      }
-
+    if (interaction.isMessageContextMenuCommand() && interaction.commandName === "Info") {
+      const message = interaction.targetMessage;
       const detection = analyzeText(message.content || "");
       const context = (message.content || "[No text content]").slice(0, 1020);
       const infoEmbed = new EmbedBuilder()
@@ -87,7 +69,7 @@ client.on(Events.InteractionCreate, async interaction => {
           }
         )
         .setFooter({ text: "John-Bot • Experimental text heuristic" });
-      await interaction.editReply({ embeds: [infoEmbed], allowedMentions: { parse: [] } });
+      await interaction.reply({ embeds: [infoEmbed], ephemeral: true, allowedMentions: { parse: [] } });
       return;
     }
 
