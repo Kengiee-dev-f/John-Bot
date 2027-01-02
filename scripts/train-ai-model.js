@@ -10,7 +10,7 @@ const HC3_DATASETS=[
 ];
 const SMIGIEL_DATASET="strebeyko/smigiel";
 const MIN_WORDS=35,MIN_CHARS=180,MAX_HC3_PAIRS=30000;
-const SMIGIEL_LIMITS={train:4000,validation:800,test:1000};
+const SMIGIEL_LIMITS={train:2500,validation:500,test:700};
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function chooseAnswer(values){if(!Array.isArray(values))return null;return values.find(v=>typeof v==="string"&&v.trim().length>=MIN_CHARS&&tokenize(v).length>=MIN_WORDS)?.trim()||null;}
@@ -50,13 +50,13 @@ async function readSmigielSplit(rawSplit,config,examples,seen){
  const complete=()=>targets.every(name=>counts[name].human>=SMIGIEL_LIMITS[name]&&counts[name].ai>=SMIGIEL_LIMITS[name]);
  console.log("Reading ŚMIGIEL Polish "+rawSplit+" split with rate-limited pagination...");
  while(!complete()&&offset<100000){
-  if(requests>0)await delay(750);
+  if(requests>0)await delay(2100);
   const url="https://datasets-server.huggingface.co/rows?dataset="+encodeURIComponent(SMIGIEL_DATASET)+"&config="+encodeURIComponent(config)+"&split="+encodeURIComponent(rawSplit)+"&offset="+offset+"&length=100";
   let response;
   for(let attempt=0;attempt<5;attempt++){
    response=await fetch(url);
    if(response.status!==429)break;
-   const wait=3000*(attempt+1);
+   const wait=60000;
    console.warn("ŚMIGIEL API rate limit at offset "+offset+"; retrying in "+wait+"ms.");
    await delay(wait);
   }
