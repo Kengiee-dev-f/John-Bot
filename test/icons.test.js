@@ -20,8 +20,8 @@ test("registers the white application icon set and reuses existing emojis", asyn
   const count = await registerAppEmojis(client);
   assert.equal(count, 6);
   assert.equal(created.length, 6);
-  assert.match(icon("jb_shield_check"), /^<:jb_shield_check:\d+>$/);
-  assert.match(icon("jb_clock"), /^<:jb_clock:\d+>$/);
+  assert.match(icon("jb_shield_check"), /^<:jb_shield_check_outlined:\d+>$/);
+  assert.match(icon("jb_clock"), /^<:jb_clock_outlined:\d+>$/);
   assert.equal(icon("missing_icon"), "");
   await registerAppEmojis(client);
   assert.equal(created.length, 6);
