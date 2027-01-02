@@ -153,7 +153,7 @@ client.on(Events.InteractionCreate, async interaction => {
       const embed = new EmbedBuilder()
         .setColor(0x2b2d31)
         .setTitle(`${icon("jb_file_text")} EVIDENCE RECORD RETRIEVED`)
-        description: `Evidence ID: \`${record.id}\`\n[Open original message](${record.message_url})`,
+        .setDescription(`Evidence ID: \`${record.id}\`\n[Open original message](${record.message_url})`)
         .addFields(
           { name: `${icon("jb_user_round")} Author`, value: `${record.author_tag} (${record.author_id})`, inline: true },
           { name: `${icon("jb_file_text")} Channel ID`, value: record.channel_id, inline: true },
