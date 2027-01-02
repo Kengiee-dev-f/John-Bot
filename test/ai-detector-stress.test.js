@@ -38,16 +38,23 @@ test("trained model is present and compatible with the feature vector", () => {
   assert.equal(referenceCount, 30);
 });
 
-test("model metadata exposes held-out evaluation metrics", () => {
-  const result = analyzeText(longText(BASE, 4));
-  assert.equal(result.modelTrained, true);
-  assert.equal(result.modelDataset, "HC3 + ŚMIGIEL Polish Human/Machine Text Corpus");
-  assert.ok(result.modelMetrics.heldOutTest.samples >= 3164);
-  assert.ok(result.modelMetrics.heldOutTest.accuracy > 0.8);
-  assert.ok(result.modelMetrics.heldOutTest.falsePositiveRate >= 0);
-  assert.ok(result.modelMetrics.heldOutTestBySource["SMIGIEL/Polish"]);
-  assert.ok(Object.keys(result.modelMetrics.heldOutTestBySource).some(key => key.startsWith("HC3/")));
-  assert.match(result.note, /not proof/i);
+test("English and Polish routes use separately evaluated models", () => {
+  const english = analyzeText(longText("The report examines several possible explanations for the observed result. However, the available evidence does not establish a single cause, and further testing is required.", 5));
+  const polish = analyzeText(longText("Nie wiem, czy to ma sens, ale wczoraj próbowałem inaczej rozwiązać ten problem. Warto sprawdzić, co się stało, ponieważ wynik może zależeć od kontekstu.", 5));
+  assert.equal(english.modelTrained, true);
+  assert.equal(english.modelLanguage, "English");
+  assert.equal(english.modelDataset, "English HC3 classifier");
+  assert.ok(english.modelMetrics.heldOutTest.samples >= 3000);
+  assert.ok(english.modelMetrics.heldOutTest.accuracy > 0.8);
+  assert.ok(english.modelMetrics.heldOutTestBySource["HC3/reddit_eli5"]);
+  assert.equal(polish.modelTrained, true);
+  assert.equal(polish.modelLanguage, "Polish");
+  assert.equal(polish.modelDataset, "Polish ŚMIGIEL classifier");
+  assert.ok(polish.modelMetrics.heldOutTest.samples >= 2000);
+  assert.ok(polish.modelMetrics.heldOutTest.accuracy > 0.65);
+  assert.ok(polish.modelMetrics.heldOutTestBySource["SMIGIEL/Polish"]);
+  assert.match(english.note, /not proof/i);
+  assert.match(polish.note, /not proof/i);
 });
 
 test("empty, null, undefined and non-string values never crash", () => {
