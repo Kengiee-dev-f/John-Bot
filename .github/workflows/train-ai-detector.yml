@@ -9,7 +9,7 @@ on:
       - .github/workflows/train-ai-detector.yml
 concurrency:
   group: train-ai-detector
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
