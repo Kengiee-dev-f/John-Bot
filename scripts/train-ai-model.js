@@ -128,6 +128,15 @@ async function main(){
  const model={...fitted,means,scales};
  const threshold=cycleResults[cycleResults.length-1].threshold;
  const validation=metrics(examples.validation,model,threshold),heldOutTest=metrics(examples.test,model,threshold);
+ const output={
+  version:3,trainedAt:new Date().toISOString(),featureNames:FEATURE_NAMES,means,scales,weights:fitted.weights,intercept:fitted.intercept,threshold,
+  dataset:{name:"Human ChatGPT Comparison Corpus (HC3)",revision:"4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3",license:"CC-BY-SA-4.0; source-specific restrictions apply",selectedSources:DATASETS.map(x=>({name:x.name,sourceLicense:x.sourceLicense})),attribution:"Guo et al. (2023), How Close is ChatGPT to Human Experts? Comparison Corpus, Evaluation, and Detection."},
+  counts:{train:counts("train"),validation:counts("validation"),test:counts("test")},
+  metrics:{threshold,validation,heldOutTest},trainingRounds,cycleResults,
+  thresholdPolicy:"Four train-test-refine cycles. Each threshold maximizes validation F1 subject to validation false-positive rate <= 5%; held-out test is evaluation-only and never used for training or threshold selection.",
+  languagePolicy:"English-only: every human and AI sample must pass the conservative English language gate; Polish and uncertain-language samples are excluded.",
+  limitations:["HC3 mainly compares human answers with older ChatGPT answers.","The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages or newer models.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
+ };
  const root=path.join(__dirname,"..");
  fs.writeFileSync(path.join(root,"data","ai-model.json"),JSON.stringify(output,null,2)+"\n");
  fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,counts:output.counts,metrics:output.metrics,trainingRounds:output.trainingRounds,cycleResults:output.cycleResults,thresholdPolicy:output.thresholdPolicy,dataset:output.dataset,languagePolicy:output.languagePolicy,limitations:output.limitations},null,2)+"\n");
