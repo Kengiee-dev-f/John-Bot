@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "trainedAt": "2027-01-02T07:52:40.503Z",
+  "trainedAt": "2027-01-02T07:53:20.454Z",
   "featureNames": [
     "mean_sentence_length",
     "sentence_length_variation",
