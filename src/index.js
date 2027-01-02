@@ -75,16 +75,21 @@ client.on(Events.InteractionCreate, async interaction => {
             inline: false
           },
           {
+            name: "Detector Language",
+            value: detection.modelLanguage || "Unknown",
+            inline: true
+          },
+          {
             name: "Detector Model",
             value: detection.modelTrained
-              ? "Trained logistic-regression classifier • 28 English/Polish-aware features"
+              ? "Language-specific logistic-regression classifier • 28 features"
               : "Fallback heuristic — trained model unavailable",
             inline: false
           },
           {
-            name: "Held-Out Evaluation (English + Polish)",
+            name: "Held-Out Evaluation (Selected Model)",
             value: detection.modelMetrics && detection.modelMetrics.heldOutTest
-              ? `${(detection.modelMetrics.heldOutTest.accuracy * 100).toFixed(1)}% pooled accuracy on ${detection.modelMetrics.heldOutTest.samples.toLocaleString("en-US")} samples; pooled FPR ${(detection.modelMetrics.heldOutTest.falsePositiveRate * 100).toFixed(1)}%.\n${Object.entries(detection.modelMetrics.heldOutTestBySource || {}).map(([source, metrics]) => `${source}: ${(metrics.accuracy * 100).toFixed(1)}% acc / ${(metrics.falsePositiveRate * 100).toFixed(1)}% FPR`).join("\n")}\nHeld-out corpus results, not expected Discord accuracy.`
+              ? `${(detection.modelMetrics.heldOutTest.accuracy * 100).toFixed(1)}% accuracy on ${detection.modelMetrics.heldOutTest.samples.toLocaleString("en-US")} held-out samples; FPR ${(detection.modelMetrics.heldOutTest.falsePositiveRate * 100).toFixed(1)}%.\n${Object.entries(detection.modelMetrics.heldOutTestBySource || {}).map(([source, metrics]) => `${source}: ${(metrics.accuracy * 100).toFixed(1)}% acc / ${(metrics.falsePositiveRate * 100).toFixed(1)}% FPR`).join("\n")}\nCorpus benchmark only; not expected Discord accuracy.`
               : "Evaluation metrics unavailable.",
             inline: false
           }
