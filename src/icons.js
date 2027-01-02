@@ -28,8 +28,8 @@ async function registerAppEmojis(client) {
 }
 
 function icon(name) {
-  const id = emojiIds.get(name);
-  return id ? `<:${name}:${id}>` : "";
+  const fallback = { jb_shield_check: "🛡️", jb_user_round: "👤", jb_clock: "🕒", jb_paperclip: "📎", jb_lock: "🔒", jb_file_text: "📄" };
+  return fallback[name] || "•";
 }
 
 module.exports = { registerAppEmojis, icon };
