@@ -6,6 +6,7 @@ const {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, EmbedBuilder
 } = require("discord.js");
 const { saveEvidence } = require("./evidence");
+const { analyzeText } = require("./ai-detection");
 const { createInfractionModal, prepareInfraction } = require("./infraction");
 const { deliverToDmOrFallback } = require("./delivery");
 const { db } = require("./db");
@@ -19,7 +20,7 @@ if (!process.env.DISCORD_TOKEN) {
 const OWNER_USER_ID = "1191814686644117537";
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds]
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent]
 });
 
 let iconSetup = Promise.resolve();
@@ -42,6 +43,51 @@ client.on(Events.InteractionCreate, async interaction => {
         content: "This app is private and can only be used by its owner.",
         ephemeral: true
       });
+      return;
+    }
+
+    if (interaction.isChatInputCommand() && interaction.commandName === "info") {
+      const messageId = interaction.options.getString("message_id", true).trim();
+      if (!/^\d{17,20}$/.test(messageId)) {
+        await interaction.reply({ content: "That does not look like a valid Discord message ID.", ephemeral: true });
+        return;
+      }
+      if (!interaction.channel?.messages?.fetch) {
+        await interaction.reply({ content: "I cannot read messages in this channel.", ephemeral: true });
+        return;
+      }
+
+      await interaction.deferReply({ ephemeral: true });
+      let message;
+      try {
+        message = await interaction.channel.messages.fetch(messageId);
+      } catch {
+        await interaction.editReply("I could not find or read that message in this channel. Make sure the ID belongs to this channel and John-Bot can access its message history.");
+        return;
+      }
+
+      const detection = analyzeText(message.content || "");
+      const context = (message.content || "[No text content]").slice(0, 1020);
+      const infoEmbed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle("MESSAGE INFORMATION")
+        .addFields(
+          { name: "Username", value: message.author.tag || message.author.username, inline: true },
+          { name: "User ID", value: message.author.id, inline: true },
+          { name: "Date Sent", value: `<t:${Math.floor(message.createdTimestamp / 1000)}:F>`, inline: false },
+          { name: "Message ID", value: message.id, inline: false },
+          { name: "Message Link", value: message.url, inline: false },
+          { name: "Message Context", value: context, inline: false },
+          {
+            name: "AI Detection Rate",
+            value: detection.rate === null
+              ? `N/A — ${detection.note}`
+              : `**${detection.rate}%** — ${detection.label}\n${detection.signals.join(" • ")}\n\n${detection.note}`,
+            inline: false
+          }
+        )
+        .setFooter({ text: "John-Bot • Experimental text heuristic" });
+      await interaction.editReply({ embeds: [infoEmbed], allowedMentions: { parse: [] } });
       return;
     }
 
