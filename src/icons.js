@@ -31,7 +31,7 @@ function icon(name, unicode = false) {
   const fallback = { jb_shield_check: "🛡️", jb_user_round: "👤", jb_clock: "🕒", jb_paperclip: "📎", jb_lock: "🔒", jb_file_text: "📄" };
   if (unicode) return fallback[name] || "•";
   const id = emojiIds.get(name);
-  return id ? `<:${name}:${id}>` : (fallback[name] || "•");
+  return id ? `<:${name}:${id}>` : "";
 }
 
 module.exports = { registerAppEmojis, icon };
