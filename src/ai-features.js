@@ -15,7 +15,31 @@ const FEATURE_NAMES = [
  "dash_density","parenthesis_density","comma_density","question_exclamation_density","repeated_ngram_density",
  "sentence_transition_starts","passive_voice_density","number_density"
 ];
+
+const ENGLISH_MARKERS = new Set(("the is are was were be been being am and or but if then than because as at by for from in into of on onto to with without this that these those there here who whom which what when where why how i me my mine we us our you your yours he him his she her hers it its they them their theirs have has had do does did can could may might must shall should will would not no yes about after before again all any each few more most other some such only own same so too very").split(" "));
+const POLISH_MARKERS = new Set(("jest są było była byli być będę będzie będą mam masz ma mamy macie mają miał miała mieli mieć nie się że jak ale albo oraz ponieważ dlatego więc już tylko bardzo może mogą można który która które którzy czego czegoś czy dla jako tego tej ten ta to tu tam nad pod przy przez bez od do ze za po na w we z o u ich jego jej nimi nam wam sobie siebie mnie ciebie was mnie mój moja moje twoj twoja twoje nasz nasza nasze wasz wasza wasze kto co gdzie kiedy dlaczego ile jaki jaka jakie jakieś każdy każda każde także jednak").split(" "));
+const POLISH_DIACRITICS = /[ąćęłńóśźż]/i;
+
 function tokenize(text) { return String(text || "").toLowerCase().match(/\p{L}[\p{L}\p{M}'’-]*/gu) || []; }
+
+// Conservative language gate: only confidently English text reaches the AI-style classifier.
+// Polish and uncertain/mixed text is skipped rather than modified or used for training.
+function detectLanguage(text) {
+ const source=String(text||"").trim();
+ if(!source)return {language:"unknown",confidence:0,englishMarkers:0,polishMarkers:0,polishDiacritics:0};
+ const tokens=tokenize(source);
+ let englishMarkers=0,polishMarkers=0;
+ for(const token of tokens){if(ENGLISH_MARKERS.has(token))englishMarkers++;if(POLISH_MARKERS.has(token))polishMarkers++;}
+ const polishDiacritics=(source.match(/[ąćęłńóśźż]/gi)||[]).length;
+ if(polishDiacritics>0 || (polishMarkers>=2 && polishMarkers>=englishMarkers*0.5)){
+  return {language:"Polish",confidence:Math.min(0.99,0.65+polishDiacritics*0.04+polishMarkers*0.03),englishMarkers,polishMarkers,polishDiacritics};
+ }
+ if(englishMarkers>=2 && englishMarkers>polishMarkers){
+  return {language:"English",confidence:Math.min(0.99,0.60+Math.min(englishMarkers,8)*0.045),englishMarkers,polishMarkers,polishDiacritics};
+ }
+ return {language:"unknown",confidence:0,englishMarkers,polishMarkers,polishDiacritics};
+}
+
 function variation(values) {
  if (values.length < 2) return 0;
  const mean=values.reduce((a,b)=>a+b,0)/values.length;
@@ -63,4 +87,4 @@ function extractFeatures(text) {
   perHundred(countRegex(source,/\b\d+(?:[.,]\d+)?\b/g))
  ];
 }
-module.exports={FEATURE_NAMES,extractFeatures,tokenize};
+module.exports={FEATURE_NAMES,extractFeatures,tokenize,detectLanguage};
