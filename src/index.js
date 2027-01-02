@@ -81,7 +81,7 @@ client.on(Events.InteractionCreate, async interaction => {
         .setTitle(score === null ? "AI ANALYSIS" : `AI-LIKENESS • ${score}%`)
         .setDescription(score === null
           ? detection.note
-          : `Estimated AI-style likelihood: **${score}%**\\n\\n${detection.label}\\n\\n-# Experimental indicator — not proof that a message was written by AI.`)
+          : `Estimated AI-style likelihood: **${score}%**\n\n${detection.label}\n\n-# Experimental indicator — not proof that a message was written by AI.`)
         .setFooter({ text: "John-Bot • English-only AI analysis" });
 
       if (gaugeUrl) infoEmbed.setImage(gaugeUrl);
