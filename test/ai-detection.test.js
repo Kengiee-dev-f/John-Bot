@@ -30,7 +30,7 @@ test("returns a bounded experimental style score for longer text", () => {
 });
 
 test("does not treat an em dash as proof of AI authorship", () => {
-  const result = analyzeText(("A person can write in many different ways — this punctuation mark is common in ordinary writing. ").repeat(5));
+  const result = analyzeText(("A person can write in many different ways — this punctuation mark is common in ordinary writing. ").repeat(10));
   assert.ok(result.rate <= 95);
   assert.match(result.note, /weak signal/i);
 });
