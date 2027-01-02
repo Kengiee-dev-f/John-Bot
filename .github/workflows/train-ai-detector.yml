@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - train/ai-detector-v2
+      - train/ai-detector-polish-20270102
     paths:
       - scripts/train-ai-model.js
       - src/ai-features.js
@@ -22,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-      - name: Train from public HC3 corpus
+      - name: Train from public English HC3 and Polish ŚMIGIEL corpora
         run: node scripts/train-ai-model.js
       - name: Commit trained model and evaluation
         run: |
