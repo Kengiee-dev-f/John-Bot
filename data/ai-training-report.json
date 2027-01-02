@@ -1,5 +1,5 @@
 {
-  "trainedAt": "2027-01-02T08:30:53.102Z",
+  "trainedAt": "2027-01-02T08:34:23.638Z",
   "counts": {
     "train": {
       "human": 12379,
@@ -15,291 +15,452 @@
     }
   },
   "metrics": {
-    "threshold": 0.815,
+    "threshold": 0.71,
     "validation": {
       "samples": 3092,
-      "accuracy": 0.9110608020698577,
-      "precision": 0.9484827099505999,
-      "recall": 0.869340232858991,
-      "f1": 0.9071886601417483,
-      "falsePositiveRate": 0.04721862871927555,
-      "balancedAccuracy": 0.9110608020698577,
+      "accuracy": 0.9223803363518758,
+      "precision": 0.9159235668789809,
+      "recall": 0.9301423027166882,
+      "f1": 0.9229781771501925,
+      "falsePositiveRate": 0.08538163001293661,
+      "balancedAccuracy": 0.9223803363518758,
       "confusion": {
-        "truePositive": 1344,
-        "trueNegative": 1473,
-        "falsePositive": 73,
-        "falseNegative": 202
+        "truePositive": 1438,
+        "trueNegative": 1414,
+        "falsePositive": 132,
+        "falseNegative": 108
       }
     },
     "heldOutTest": {
       "samples": 3160,
-      "accuracy": 0.9082278481012658,
-      "precision": 0.9466759002770083,
-      "recall": 0.8651898734177215,
-      "f1": 0.9041005291005291,
-      "falsePositiveRate": 0.048734177215189876,
-      "balancedAccuracy": 0.9082278481012658,
+      "accuracy": 0.9199367088607595,
+      "precision": 0.9170333123821496,
+      "recall": 0.9234177215189874,
+      "f1": 0.9202144433932514,
+      "falsePositiveRate": 0.08354430379746836,
+      "balancedAccuracy": 0.9199367088607595,
       "confusion": {
-        "truePositive": 1367,
-        "trueNegative": 1503,
-        "falsePositive": 77,
-        "falseNegative": 213
+        "truePositive": 1459,
+        "trueNegative": 1448,
+        "falsePositive": 132,
+        "falseNegative": 121
+      }
+    },
+    "longValidation": {
+      "samples": 2727,
+      "accuracy": 0.9171250458379171,
+      "precision": 0.9235218508997429,
+      "recall": 0.930699481865285,
+      "f1": 0.9270967741935484,
+      "falsePositiveRate": 0.10059171597633136,
+      "balancedAccuracy": 0.9150538829444768,
+      "confusion": {
+        "truePositive": 1437,
+        "trueNegative": 1064,
+        "falsePositive": 119,
+        "falseNegative": 107
+      }
+    },
+    "longTest": {
+      "samples": 2814,
+      "accuracy": 0.9136460554371002,
+      "precision": 0.9222503160556258,
+      "recall": 0.9240025332488917,
+      "f1": 0.9231255931667193,
+      "falsePositiveRate": 0.09959514170040486,
+      "balancedAccuracy": 0.9122036957742434,
+      "confusion": {
+        "truePositive": 1459,
+        "trueNegative": 1112,
+        "falsePositive": 123,
+        "falseNegative": 120
       }
     }
   },
   "trainingRounds": [
     {
       "round": 1,
-      "trainingMistakes": 2361,
-      "trainingErrorRate": 0.09536311495274252,
-      "falsePositives": 601,
-      "falseNegatives": 1760,
-      "validationRecall": 0.8564036222509702,
-      "validationF1": 0.9000679809653297,
-      "validationFalsePositiveRate": 0.04657179818887452,
-      "testRecall": 0.8683544303797468,
-      "testF1": 0.9017417022674992,
-      "testFalsePositiveRate": 0.05759493670886076
+      "trainingMistakes": 2223,
+      "trainingErrorRate": 0.08978915905969787,
+      "falsePositives": 1315,
+      "falseNegatives": 908,
+      "validationRecall": 0.9307891332470892,
+      "validationF1": 0.9153944020356233,
+      "validationFalsePositiveRate": 0.10284605433376455,
+      "longValidationRecall": 0.9313471502590673,
+      "longTestRecall": 0.9373020899303357,
+      "longTestFalsePositiveRate": 0.1311740890688259
     },
     {
       "round": 2,
-      "trainingMistakes": 2182,
-      "trainingErrorRate": 0.08813312868567735,
-      "falsePositives": 612,
-      "falseNegatives": 1570,
-      "validationRecall": 0.8725743855109961,
-      "validationF1": 0.9081117468865701,
-      "validationFalsePositiveRate": 0.04915912031047866,
-      "testRecall": 0.8772151898734177,
-      "testF1": 0.9061784897025172,
-      "testFalsePositiveRate": 0.05886075949367089
+      "trainingMistakes": 2039,
+      "trainingErrorRate": 0.08235721786897165,
+      "falsePositives": 1077,
+      "falseNegatives": 962,
+      "validationRecall": 0.9307891332470892,
+      "validationF1": 0.9203709625839462,
+      "validationFalsePositiveRate": 0.09184993531694696,
+      "longValidationRecall": 0.930699481865285,
+      "longTestRecall": 0.9309689677010766,
+      "longTestFalsePositiveRate": 0.09959514170040486
     },
     {
       "round": 3,
-      "trainingMistakes": 2159,
-      "trainingErrorRate": 0.08720413603683663,
-      "falsePositives": 595,
-      "falseNegatives": 1564,
-      "validationRecall": 0.8732212160413971,
-      "validationF1": 0.9087849209020532,
-      "validationFalsePositiveRate": 0.04851228978007762,
-      "testRecall": 0.8784810126582279,
-      "testF1": 0.907782864617397,
-      "testFalsePositiveRate": 0.056962025316455694
+      "trainingMistakes": 2043,
+      "trainingErrorRate": 0.08251878180790051,
+      "falsePositives": 1108,
+      "falseNegatives": 935,
+      "validationRecall": 0.9314359637774903,
+      "validationF1": 0.9227811598846525,
+      "validationFalsePositiveRate": 0.08732212160413971,
+      "longValidationRecall": 0.9319948186528497,
+      "longTestRecall": 0.9252691576947435,
+      "longTestFalsePositiveRate": 0.10688259109311742
     },
     {
       "round": 4,
-      "trainingMistakes": 2237,
-      "trainingErrorRate": 0.0903546328459488,
-      "falsePositives": 555,
-      "falseNegatives": 1682,
-      "validationRecall": 0.869340232858991,
-      "validationF1": 0.9071886601417483,
-      "validationFalsePositiveRate": 0.04721862871927555,
-      "testRecall": 0.8651898734177215,
-      "testF1": 0.9041005291005291,
-      "testFalsePositiveRate": 0.048734177215189876
+      "trainingMistakes": 1961,
+      "trainingErrorRate": 0.07920672105985949,
+      "falsePositives": 1017,
+      "falseNegatives": 944,
+      "validationRecall": 0.9301423027166882,
+      "validationF1": 0.9229781771501925,
+      "validationFalsePositiveRate": 0.08538163001293661,
+      "longValidationRecall": 0.930699481865285,
+      "longTestRecall": 0.9240025332488917,
+      "longTestFalsePositiveRate": 0.09959514170040486
     }
   ],
   "cycleResults": [
     {
       "cycle": 1,
-      "threshold": 0.625,
+      "threshold": 0.46,
+      "targetLongRecallMetOnValidation": true,
       "train": {
         "samples": 24758,
-        "accuracy": 0.9046368850472575,
-        "precision": 0.9464349376114082,
-        "recall": 0.8578237337426287,
-        "f1": 0.8999533878554177,
-        "falsePositiveRate": 0.04854996364811374,
-        "balancedAccuracy": 0.9046368850472575,
+        "accuracy": 0.9102108409403021,
+        "precision": 0.8971531362427655,
+        "recall": 0.9266499717263107,
+        "f1": 0.9116630240413273,
+        "falsePositiveRate": 0.10622828984570644,
+        "balancedAccuracy": 0.9102108409403021,
         "confusion": {
-          "truePositive": 10619,
-          "trueNegative": 11778,
-          "falsePositive": 601,
-          "falseNegative": 1760
+          "truePositive": 11471,
+          "trueNegative": 11064,
+          "falsePositive": 1315,
+          "falseNegative": 908
         }
       },
       "validation": {
         "samples": 3092,
-        "accuracy": 0.9049159120310478,
-        "precision": 0.9484240687679083,
-        "recall": 0.8564036222509702,
-        "f1": 0.9000679809653297,
-        "falsePositiveRate": 0.04657179818887452,
-        "balancedAccuracy": 0.9049159120310479,
+        "accuracy": 0.9139715394566623,
+        "precision": 0.9005006257822278,
+        "recall": 0.9307891332470892,
+        "f1": 0.9153944020356233,
+        "falsePositiveRate": 0.10284605433376455,
+        "balancedAccuracy": 0.9139715394566623,
         "confusion": {
-          "truePositive": 1324,
-          "trueNegative": 1474,
-          "falsePositive": 72,
-          "falseNegative": 222
+          "truePositive": 1439,
+          "trueNegative": 1387,
+          "falsePositive": 159,
+          "falseNegative": 107
         }
       },
       "test": {
         "samples": 3160,
-        "accuracy": 0.9053797468354431,
-        "precision": 0.937799043062201,
-        "recall": 0.8683544303797468,
-        "f1": 0.9017417022674992,
-        "falsePositiveRate": 0.05759493670886076,
-        "balancedAccuracy": 0.905379746835443,
+        "accuracy": 0.9129746835443038,
+        "precision": 0.8942598187311178,
+        "recall": 0.9367088607594937,
+        "f1": 0.9149922720247294,
+        "falsePositiveRate": 0.11075949367088607,
+        "balancedAccuracy": 0.9129746835443038,
         "confusion": {
-          "truePositive": 1372,
-          "trueNegative": 1489,
-          "falsePositive": 91,
-          "falseNegative": 208
+          "truePositive": 1480,
+          "trueNegative": 1405,
+          "falsePositive": 175,
+          "falseNegative": 100
+        }
+      },
+      "longValidation": {
+        "samples": 2727,
+        "accuracy": 0.9108910891089109,
+        "precision": 0.9130158730158731,
+        "recall": 0.9313471502590673,
+        "f1": 0.9220904135941007,
+        "falsePositiveRate": 0.1158072696534235,
+        "balancedAccuracy": 0.9077699403028219,
+        "confusion": {
+          "truePositive": 1438,
+          "trueNegative": 1046,
+          "falsePositive": 137,
+          "falseNegative": 106
+        }
+      },
+      "longTest": {
+        "samples": 2814,
+        "accuracy": 0.9072494669509595,
+        "precision": 0.9013398294762485,
+        "recall": 0.9373020899303357,
+        "f1": 0.9189692642036635,
+        "falsePositiveRate": 0.1311740890688259,
+        "balancedAccuracy": 0.9030640004307549,
+        "confusion": {
+          "truePositive": 1480,
+          "trueNegative": 1073,
+          "falsePositive": 162,
+          "falseNegative": 99
         }
       }
     },
     {
       "cycle": 2,
-      "threshold": 0.68,
+      "threshold": 0.5625,
+      "targetLongRecallMetOnValidation": true,
       "train": {
         "samples": 24758,
-        "accuracy": 0.9118668713143226,
-        "precision": 0.946414499605989,
-        "recall": 0.8731723079408676,
-        "f1": 0.9083193277310925,
-        "falsePositiveRate": 0.049438565312222314,
-        "balancedAccuracy": 0.9118668713143226,
+        "accuracy": 0.9176427821310283,
+        "precision": 0.9137986233392028,
+        "recall": 0.9222877453752323,
+        "f1": 0.9180235596831906,
+        "falsePositiveRate": 0.08700218111317554,
+        "balancedAccuracy": 0.9176427821310283,
         "confusion": {
-          "truePositive": 10809,
-          "trueNegative": 11767,
-          "falsePositive": 612,
-          "falseNegative": 1570
+          "truePositive": 11417,
+          "trueNegative": 11302,
+          "falsePositive": 1077,
+          "falseNegative": 962
         }
       },
       "validation": {
         "samples": 3092,
-        "accuracy": 0.9117076326002588,
-        "precision": 0.9466666666666667,
-        "recall": 0.8725743855109961,
-        "f1": 0.9081117468865701,
-        "falsePositiveRate": 0.04915912031047866,
-        "balancedAccuracy": 0.9117076326002587,
+        "accuracy": 0.9194695989650712,
+        "precision": 0.9101834282099937,
+        "recall": 0.9307891332470892,
+        "f1": 0.9203709625839462,
+        "falsePositiveRate": 0.09184993531694696,
+        "balancedAccuracy": 0.9194695989650712,
         "confusion": {
-          "truePositive": 1349,
-          "trueNegative": 1470,
-          "falsePositive": 76,
-          "falseNegative": 197
+          "truePositive": 1439,
+          "trueNegative": 1404,
+          "falsePositive": 142,
+          "falseNegative": 107
         }
       },
       "test": {
         "samples": 3160,
-        "accuracy": 0.9091772151898734,
-        "precision": 0.9371196754563894,
-        "recall": 0.8772151898734177,
-        "f1": 0.9061784897025172,
-        "falsePositiveRate": 0.05886075949367089,
-        "balancedAccuracy": 0.9091772151898734,
+        "accuracy": 0.9212025316455696,
+        "precision": 0.9136109384711001,
+        "recall": 0.930379746835443,
+        "f1": 0.9219190968955786,
+        "falsePositiveRate": 0.0879746835443038,
+        "balancedAccuracy": 0.9212025316455696,
         "confusion": {
-          "truePositive": 1386,
-          "trueNegative": 1487,
-          "falsePositive": 93,
-          "falseNegative": 194
+          "truePositive": 1470,
+          "trueNegative": 1441,
+          "falsePositive": 139,
+          "falseNegative": 110
+        }
+      },
+      "longValidation": {
+        "samples": 2727,
+        "accuracy": 0.9156582324899156,
+        "precision": 0.9211538461538461,
+        "recall": 0.930699481865285,
+        "f1": 0.92590206185567,
+        "falsePositiveRate": 0.10397295012679628,
+        "balancedAccuracy": 0.9133632658692443,
+        "confusion": {
+          "truePositive": 1437,
+          "trueNegative": 1060,
+          "falsePositive": 123,
+          "falseNegative": 107
+        }
+      },
+      "longTest": {
+        "samples": 2814,
+        "accuracy": 0.9175550817341862,
+        "precision": 0.9227871939736346,
+        "recall": 0.9309689677010766,
+        "f1": 0.926860025220681,
+        "falsePositiveRate": 0.09959514170040486,
+        "balancedAccuracy": 0.9156869130003359,
+        "confusion": {
+          "truePositive": 1470,
+          "trueNegative": 1112,
+          "falsePositive": 123,
+          "falseNegative": 109
         }
       }
     },
     {
       "cycle": 3,
-      "threshold": 0.75,
+      "threshold": 0.6725,
+      "targetLongRecallMetOnValidation": true,
       "train": {
         "samples": 24758,
-        "accuracy": 0.9127958639631634,
-        "precision": 0.9478527607361963,
-        "recall": 0.8736569997576541,
-        "f1": 0.9092437681281265,
-        "falsePositiveRate": 0.04806527183132725,
-        "balancedAccuracy": 0.9127958639631635,
+        "accuracy": 0.9174812181920995,
+        "precision": 0.9117272147864882,
+        "recall": 0.9244688585507714,
+        "f1": 0.9180538285668446,
+        "falsePositiveRate": 0.08950642216657242,
+        "balancedAccuracy": 0.9174812181920995,
         "confusion": {
-          "truePositive": 10815,
-          "trueNegative": 11784,
-          "falsePositive": 595,
-          "falseNegative": 1564
+          "truePositive": 11444,
+          "trueNegative": 11271,
+          "falsePositive": 1108,
+          "falseNegative": 935
         }
       },
       "validation": {
         "samples": 3092,
-        "accuracy": 0.9123544631306598,
-        "precision": 0.9473684210526315,
-        "recall": 0.8732212160413971,
-        "f1": 0.9087849209020532,
-        "falsePositiveRate": 0.04851228978007762,
-        "balancedAccuracy": 0.9123544631306597,
+        "accuracy": 0.9220569210866753,
+        "precision": 0.9142857142857143,
+        "recall": 0.9314359637774903,
+        "f1": 0.9227811598846525,
+        "falsePositiveRate": 0.08732212160413971,
+        "balancedAccuracy": 0.9220569210866753,
         "confusion": {
-          "truePositive": 1350,
-          "trueNegative": 1471,
-          "falsePositive": 75,
-          "falseNegative": 196
+          "truePositive": 1440,
+          "trueNegative": 1411,
+          "falsePositive": 135,
+          "falseNegative": 106
         }
       },
       "test": {
         "samples": 3160,
-        "accuracy": 0.910759493670886,
-        "precision": 0.939106901217862,
-        "recall": 0.8784810126582279,
-        "f1": 0.907782864617397,
-        "falsePositiveRate": 0.056962025316455694,
-        "balancedAccuracy": 0.910759493670886,
+        "accuracy": 0.9167721518987342,
+        "precision": 0.9102803738317757,
+        "recall": 0.9246835443037975,
+        "f1": 0.917425431711146,
+        "falsePositiveRate": 0.09113924050632911,
+        "balancedAccuracy": 0.9167721518987342,
         "confusion": {
-          "truePositive": 1388,
-          "trueNegative": 1490,
-          "falsePositive": 90,
-          "falseNegative": 192
+          "truePositive": 1461,
+          "trueNegative": 1436,
+          "falsePositive": 144,
+          "falseNegative": 119
+        }
+      },
+      "longValidation": {
+        "samples": 2727,
+        "accuracy": 0.9167583425009168,
+        "precision": 0.9218449711723254,
+        "recall": 0.9319948186528497,
+        "f1": 0.9268921095008051,
+        "falsePositiveRate": 0.10312764158918004,
+        "balancedAccuracy": 0.9144335885318349,
+        "confusion": {
+          "truePositive": 1439,
+          "trueNegative": 1061,
+          "falsePositive": 122,
+          "falseNegative": 105
+        }
+      },
+      "longTest": {
+        "samples": 2814,
+        "accuracy": 0.9111584932480455,
+        "precision": 0.9171374764595104,
+        "recall": 0.9252691576947435,
+        "f1": 0.9211853720050441,
+        "falsePositiveRate": 0.10688259109311742,
+        "balancedAccuracy": 0.9091932833008131,
+        "confusion": {
+          "truePositive": 1461,
+          "trueNegative": 1103,
+          "falsePositive": 132,
+          "falseNegative": 118
         }
       }
     },
     {
       "cycle": 4,
-      "threshold": 0.815,
+      "threshold": 0.71,
+      "targetLongRecallMetOnValidation": true,
       "train": {
         "samples": 24758,
-        "accuracy": 0.9096453671540512,
-        "precision": 0.9506754354781373,
-        "recall": 0.8641247273608531,
-        "f1": 0.9053362109093988,
-        "falsePositiveRate": 0.044833993052750626,
-        "balancedAccuracy": 0.9096453671540512,
+        "accuracy": 0.9207932789401405,
+        "precision": 0.9183263732733697,
+        "recall": 0.9237418208255918,
+        "f1": 0.9210261366839837,
+        "falsePositiveRate": 0.0821552629453106,
+        "balancedAccuracy": 0.9207932789401405,
         "confusion": {
-          "truePositive": 10697,
-          "trueNegative": 11824,
-          "falsePositive": 555,
-          "falseNegative": 1682
+          "truePositive": 11435,
+          "trueNegative": 11362,
+          "falsePositive": 1017,
+          "falseNegative": 944
         }
       },
       "validation": {
         "samples": 3092,
-        "accuracy": 0.9110608020698577,
-        "precision": 0.9484827099505999,
-        "recall": 0.869340232858991,
-        "f1": 0.9071886601417483,
-        "falsePositiveRate": 0.04721862871927555,
-        "balancedAccuracy": 0.9110608020698577,
+        "accuracy": 0.9223803363518758,
+        "precision": 0.9159235668789809,
+        "recall": 0.9301423027166882,
+        "f1": 0.9229781771501925,
+        "falsePositiveRate": 0.08538163001293661,
+        "balancedAccuracy": 0.9223803363518758,
         "confusion": {
-          "truePositive": 1344,
-          "trueNegative": 1473,
-          "falsePositive": 73,
-          "falseNegative": 202
+          "truePositive": 1438,
+          "trueNegative": 1414,
+          "falsePositive": 132,
+          "falseNegative": 108
         }
       },
       "test": {
         "samples": 3160,
-        "accuracy": 0.9082278481012658,
-        "precision": 0.9466759002770083,
-        "recall": 0.8651898734177215,
-        "f1": 0.9041005291005291,
-        "falsePositiveRate": 0.048734177215189876,
-        "balancedAccuracy": 0.9082278481012658,
+        "accuracy": 0.9199367088607595,
+        "precision": 0.9170333123821496,
+        "recall": 0.9234177215189874,
+        "f1": 0.9202144433932514,
+        "falsePositiveRate": 0.08354430379746836,
+        "balancedAccuracy": 0.9199367088607595,
         "confusion": {
-          "truePositive": 1367,
-          "trueNegative": 1503,
-          "falsePositive": 77,
-          "falseNegative": 213
+          "truePositive": 1459,
+          "trueNegative": 1448,
+          "falsePositive": 132,
+          "falseNegative": 121
+        }
+      },
+      "longValidation": {
+        "samples": 2727,
+        "accuracy": 0.9171250458379171,
+        "precision": 0.9235218508997429,
+        "recall": 0.930699481865285,
+        "f1": 0.9270967741935484,
+        "falsePositiveRate": 0.10059171597633136,
+        "balancedAccuracy": 0.9150538829444768,
+        "confusion": {
+          "truePositive": 1437,
+          "trueNegative": 1064,
+          "falsePositive": 119,
+          "falseNegative": 107
+        }
+      },
+      "longTest": {
+        "samples": 2814,
+        "accuracy": 0.9136460554371002,
+        "precision": 0.9222503160556258,
+        "recall": 0.9240025332488917,
+        "f1": 0.9231255931667193,
+        "falsePositiveRate": 0.09959514170040486,
+        "balancedAccuracy": 0.9122036957742434,
+        "confusion": {
+          "truePositive": 1459,
+          "trueNegative": 1112,
+          "falsePositive": 123,
+          "falseNegative": 120
         }
       }
     }
   ],
-  "thresholdPolicy": "Four train-test-refine cycles. Each threshold maximizes validation F1 subject to validation false-positive rate <= 5%; held-out test is evaluation-only and never used for training or threshold selection.",
+  "thresholdPolicy": "Four train-test-refine cycles. Select the strictest threshold achieving >=93% recall on validation samples of at least 60 words; if unattainable, choose the threshold with highest long-text validation recall. Held-out test is evaluation-only and never used for training or threshold selection.",
+  "targetProfile": {
+    "focus": "long ticket descriptions and detailed reports",
+    "minimumWordsForLongMetric": 60,
+    "targetRecall": 0.93,
+    "longValidationSamples": 2727,
+    "longTestSamples": 2814
+  },
   "dataset": {
     "name": "Human ChatGPT Comparison Corpus (HC3)",
     "revision": "4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",
@@ -320,7 +481,7 @@
   "languagePolicy": "English-only: every human and AI sample must pass the conservative English language gate; Polish and uncertain-language samples are excluded.",
   "limitations": [
     "HC3 mainly compares human answers with older ChatGPT answers.",
-    "The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages or newer models.",
+    "The classifier may learn dataset/domain artifacts and may not generalize to ticket descriptions written in a different style.",
     "Scores are not calibrated probabilities and must never be treated as proof of authorship."
   ]
 }
