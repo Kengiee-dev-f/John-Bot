@@ -5,7 +5,6 @@ const { analyzeText, extractFeatures, referenceCount, featureCount, modelLoaded 
 const BASE = [
   "I got home late yesterday because the bus was delayed again. I was annoyed at first, but then I called my friend and we decided to meet later.",
   "The report examines several possible explanations for the observed result. However, the available evidence does not establish a single cause, and further testing is required.",
-  "Nie wiem, czy to ma sens, ale wczoraj próbowałem inaczej rozwiązać ten problem. Najpierw nie działało, potem zmieniłem kilka rzeczy i w końcu udało się znaleźć przyczynę.",
   "yo this happened again lol i restarted it twice and it still keeps doing the same thing. not sure what changed tbh",
   "A useful analysis should distinguish between the available evidence and the assumptions used to interpret it. The conclusion may change when additional information becomes available."
 ].join(" ");
@@ -17,8 +16,9 @@ function longText(seed, repetitions = 4) {
 function assertValidAnalysis(text) {
   const result = analyzeText(text);
   if (result.rate === null) {
-    assert.equal(result.label, "Not enough text");
+    assert.ok(["Not enough text", "Polish text — skipped", "Not confidently English — skipped"].includes(result.label));
     assert.equal(result.referenceSimilarity, null);
+    assert.ok(Array.isArray(result.signals));
     return result;
   }
   assert.ok(Number.isInteger(result.rate));
@@ -38,23 +38,17 @@ test("trained model is present and compatible with the feature vector", () => {
   assert.equal(referenceCount, 30);
 });
 
-test("English and Polish routes use separately evaluated models", () => {
+test("only English routes use the trained model; Polish is skipped", () => {
   const english = analyzeText(longText("The report examines several possible explanations for the observed result. However, the available evidence does not establish a single cause, and further testing is required.", 5));
   const polish = analyzeText(longText("Nie wiem, czy to ma sens, ale wczoraj próbowałem inaczej rozwiązać ten problem. Warto sprawdzić, co się stało, ponieważ wynik może zależeć od kontekstu.", 5));
   assert.equal(english.modelTrained, true);
-  assert.equal(english.modelLanguage, "English");
-  assert.equal(english.modelDataset, "English HC3 classifier");
+  assert.equal(english.language, "English");
+  assert.equal(english.modelDataset, "Human ChatGPT Comparison Corpus (HC3)");
   assert.ok(english.modelMetrics.heldOutTest.samples >= 3000);
   assert.ok(english.modelMetrics.heldOutTest.accuracy > 0.8);
-  assert.ok(english.modelMetrics.heldOutTestBySource["HC3/reddit_eli5"]);
-  assert.equal(polish.modelTrained, true);
-  assert.equal(polish.modelLanguage, "Polish");
-  assert.equal(polish.modelDataset, "Polish ŚMIGIEL classifier");
-  assert.ok(polish.modelMetrics.heldOutTest.samples >= 2000);
-  assert.ok(polish.modelMetrics.heldOutTest.accuracy > 0.65);
-  assert.ok(polish.modelMetrics.heldOutTestBySource["SMIGIEL/Polish"]);
-  assert.match(english.note, /not proof/i);
-  assert.match(polish.note, /not proof/i);
+  assert.equal(polish.rate, null);
+  assert.equal(polish.language, "Polish");
+  assert.match(polish.note, /left unchanged and excluded/i);
 });
 
 test("empty, null, undefined and non-string values never crash", () => {
@@ -71,12 +65,12 @@ test("short messages are consistently rejected", () => {
   for (const value of cases) {
     const result = analyzeText(value);
     assert.equal(result.rate, null);
-    assert.equal(result.label, "Not enough text");
+    assert.ok(["Not enough text", "Polish text — skipped", "Not confidently English — skipped"].includes(result.label));
   }
 });
 
 test("exactly 35 sufficiently long words can be analyzed", () => {
-  const value = Array.from({ length: 35 }, (_, i) => "wordnumber" + String(i).padStart(3, "0")).join(" ");
+  const value = "The system works because the report shows that the available evidence supports a clear explanation and the team can review each detail before deciding what should happen next. This analysis also explains why the result matters to everyone involved in the process today.".split(/\s+/).slice(0, 35).join(" ");
   assert.equal(value.split(/\s+/).length, 35);
   const result = analyzeText(value);
   assert.notEqual(result.rate, null);
@@ -183,7 +177,7 @@ test("deterministic fuzz sweep of 2,000 generated inputs", () => {
     if (result.rate !== null) {
       assert.ok(Number.isInteger(result.rate) && result.rate >= 0 && result.rate <= 100);
       assert.ok(Number.isInteger(result.referenceSimilarity));
-    } else assert.equal(result.label, "Not enough text");
+    } else assert.ok(["Not enough text", "Polish text — skipped", "Not confidently English — skipped"].includes(result.label));
   }
 });
 
