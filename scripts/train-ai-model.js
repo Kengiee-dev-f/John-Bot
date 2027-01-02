@@ -10,7 +10,7 @@ const HC3_DATASETS=[
 ];
 const SMIGIEL_DATASET="strebeyko/smigiel";
 const MIN_WORDS=35,MIN_CHARS=180,MAX_HC3_PAIRS=30000;
-const SMIGIEL_LIMITS={train:2500,validation:500,test:700};
+const SMIGIEL_LIMITS={train:6000,validation:1000,test:1000};
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function chooseAnswer(values){if(!Array.isArray(values))return null;return values.find(v=>typeof v==="string"&&v.trim().length>=MIN_CHARS&&tokenize(v).length>=MIN_WORDS)?.trim()||null;}
@@ -77,7 +77,8 @@ function fit(train,means,scales){
   for(const item of train){
    let logit=intercept;
    for(let j=0;j<weights.length;j++)logit+=weights[j]*((item.features[j]-means[j])/scales[j]);
-   const error=sigmoid(logit)-item.label;interceptGradient+=error;
+   const sampleWeight=item.source==="SMIGIEL/Polish"?2:1;
+   const error=(sigmoid(logit)-item.label)*sampleWeight;interceptGradient+=error;
    for(let j=0;j<weights.length;j++)gradients[j]+=error*((item.features[j]-means[j])/scales[j]);
   }
   const rate=learningRate/train.length;intercept-=rate*interceptGradient;
@@ -108,7 +109,7 @@ async function main(){
  const {means,scales}=standardize(examples.train),fitted=fit(examples.train,means,scales),model={...fitted,means,scales};
  let threshold=.5,best=-1,thresholdConstraintMet=false;
  for(let t=.20;t<=.9001;t+=.01){
-  const sourceMetrics=bySource(examples.validation,model,t),values=Object.values(sourceMetrics);
+  const sourceMetrics=bySource(examples.validation,model,t),values=Object.entries(sourceMetrics).filter(([,m])=>m.samples>=400).map(([,m])=>m);
   if(values.length<2||values.some(m=>m.falsePositiveRate>.10))continue;
   const score=Math.min(...values.map(m=>m.balancedAccuracy));
   if(score>best){best=score;threshold=Number(t.toFixed(2));thresholdConstraintMet=true;}
@@ -118,8 +119,8 @@ async function main(){
   version:3,trainedAt:new Date().toISOString(),featureNames:FEATURE_NAMES,means,scales,weights:fitted.weights,intercept:fitted.intercept,threshold,
   dataset:{name:"HC3 + ŚMIGIEL Polish Human/Machine Text Corpus",sources:HC3_DATASETS.map(x=>({name:"HC3/"+x.name,license:x.sourceLicense,url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3"})).concat([{name:"ŚMIGIEL",license:"CC BY 4.0",url:"https://huggingface.co/datasets/strebeyko/smigiel",paper:"Strebeyko, Wróblewska & Przybyła (2026), Śmigiel Dataset: Laying Foundations for Investigating Machine-Generated Text Detection in Polish, LREC 2026, DOI 10.63317/3p7ghe9pfm8v"}]),licenseNotes:"HC3 is CC-BY-SA-4.0 with source-specific restrictions; ŚMIGIEL is CC-BY-4.0. Preserve dataset attribution."},
   counts:{train:counts("train"),validation:counts("validation"),test:counts("test")},
-  metrics:{threshold,validation,validationBySource:bySource(examples.validation,model,threshold),heldOutTest,heldOutTestBySource:bySource(examples.test,model,threshold),validationFprConstraint:0.10,validationFprConstraintMet:thresholdConstraintMet},
-  limitations:["HC3 contains older English question-answering material; ŚMIGIEL adds Polish text from multiple domains and eight LLM families.","The model remains a small stylometric logistic-regression classifier and may not generalize to casual short Discord messages, unseen genres, newer generators or heavily edited hybrid text.","Per-source held-out results are more informative than a pooled score; neither is guaranteed real-world Discord accuracy.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
+  metrics:{threshold,validation,validationBySource:bySource(examples.validation,model,threshold),heldOutTest,heldOutTestBySource:bySource(examples.test,model,threshold),validationFprConstraint:0.10,validationFprConstraintMinSamples:400,validationFprConstraintSources:Object.entries(bySource(examples.validation,model,threshold)).filter(([,m])=>m.samples>=400).map(([source])=>source),validationFprConstraintMet:thresholdConstraintMet},
+  limitations:["HC3 contains older English question-answering material; ŚMIGIEL adds Polish text from multiple domains and eight LLM families.","The model remains a small stylometric logistic-regression classifier and may not generalize to casual short Discord messages, unseen genres, newer generators or heavily edited hybrid text. Low-sample validation sources are reported but excluded from threshold selection to avoid overfitting a tiny subset.","Per-source held-out results are more informative than a pooled score; neither is guaranteed real-world Discord accuracy.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
  };
  const root=path.join(__dirname,"..");
  fs.writeFileSync(path.join(root,"data","ai-model.json"),JSON.stringify(output,null,2)+"\n");
