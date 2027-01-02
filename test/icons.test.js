@@ -11,6 +11,9 @@ test("registers the white application icon set and reuses existing emojis", asyn
     async create(options) {
       assert.ok(Buffer.isBuffer(options.attachment));
       assert.equal(options.attachment.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+      const decoded = PNG.sync.read(options.attachment);
+      assert.equal(decoded.width, 128);
+      assert.equal(decoded.height, 128);
       const emoji = { id: String(1000 + created.length), name: options.name };
       created.push(emoji);
       existing.push(emoji);
@@ -55,4 +58,13 @@ test("ignores harmless bytes after the PNG IEND chunk", () => {
   const result = PNG.sync.read(outlinedPng(withTrailingBytes));
   assert.equal(result.width, 3);
   assert.equal(result.height, 3);
+});
+
+test("generates a valid white paperclip icon instead of using the malformed embedded PNG", () => {
+  const { createPaperclipPng } = require("../src/icons");
+  const png = createPaperclipPng();
+  const decoded = PNG.sync.read(png);
+  assert.equal(decoded.width, 128);
+  assert.equal(decoded.height, 128);
+  assert.ok(decoded.data.some((value, index) => index % 4 === 3 && value > 0));
 });
