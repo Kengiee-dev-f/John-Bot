@@ -5,6 +5,7 @@ on:
       - train/ai-detector-v2
       - train/ai-detector-polish-20270102
     paths:
+      - package.json
       - scripts/train-ai-model.js
       - src/ai-features.js
       - .github/workflows/train-ai-detector.yml
@@ -23,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
+      - name: Install training dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Train from public English HC3 and Polish ŚMIGIEL corpora
         run: node scripts/train-ai-model.js
       - name: Commit trained model and evaluation
