@@ -49,52 +49,42 @@ client.on(Events.InteractionCreate, async interaction => {
     if (interaction.isMessageContextMenuCommand() && interaction.commandName === "Info") {
       const message = interaction.targetMessage;
       const detection = analyzeText(message.content || "");
-      const context = (message.content || "[No text content]").slice(0, 1020);
-      const infoEmbed = new EmbedBuilder()
-        .setColor(0x2b2d31)
-        .setTitle("MESSAGE INFORMATION")
-        .addFields(
-          { name: "Username", value: message.author.tag || message.author.username, inline: true },
-          { name: "User ID", value: message.author.id, inline: true },
-          { name: "Date Sent", value: `<t:${Math.floor(message.createdTimestamp / 1000)}:F>`, inline: false },
-          { name: "Message ID", value: message.id, inline: false },
-          { name: "Message Link", value: message.url, inline: false },
-          { name: "Message Context", value: context, inline: false },
-          {
-            name: "AI-Likeness Score",
-            value: detection.rate === null
-              ? `N/A — ${detection.note}`
-              : `**${detection.rate}%** — ${detection.label}\n${detection.signals.join(" • ")}\n\n${detection.note}`,
-            inline: false
+      const score = detection.rate;
+      const gaugeUrl = score === null ? null : (() => {
+        const color = score >= 70 ? "#ED6A5A" : score >= 40 ? "#E5B454" : "#57C785";
+        const chart = {
+          type: "doughnut",
+          data: {
+            datasets: [{
+              data: [score, 100 - score],
+              backgroundColor: [color, "#343943"],
+              borderWidth: 0,
+              hoverOffset: 0
+            }]
           },
-          {
-            name: "Reference Style Similarity",
-            value: detection.referenceSimilarity === null
-              ? "N/A"
-              : `${detection.referenceSimilarity}% — broad writing-pattern comparison, not wording matching`,
-            inline: false
-          },
-          {
-            name: "Detector Language",
-            value: detection.language || detection.modelLanguage || "Unknown",
-            inline: true
-          },
-          {
-            name: "Detector Model",
-            value: detection.modelTrained
-              ? "English-only logistic-regression classifier • 28 features"
-              : "Fallback heuristic — trained model unavailable",
-            inline: false
-          },
-          {
-            name: "Held-Out Evaluation (Selected Model)",
-            value: detection.modelMetrics && detection.modelMetrics.heldOutTest
-              ? `${(detection.modelMetrics.heldOutTest.accuracy * 100).toFixed(1)}% accuracy on ${detection.modelMetrics.heldOutTest.samples.toLocaleString("en-US")} held-out samples; FPR ${(detection.modelMetrics.heldOutTest.falsePositiveRate * 100).toFixed(1)}%.\n${Object.entries(detection.modelMetrics.heldOutTestBySource || {}).map(([source, metrics]) => `${source}: ${(metrics.accuracy * 100).toFixed(1)}% acc / ${(metrics.falsePositiveRate * 100).toFixed(1)}% FPR`).join("\n")}\nCorpus benchmark only; not expected Discord accuracy.`
-              : "Evaluation metrics unavailable.",
-            inline: false
+          options: {
+            rotation: 180,
+            circumference: 180,
+            cutout: "76%",
+            plugins: {
+              legend: { display: false },
+              tooltip: { enabled: false }
+            },
+            layout: { padding: { top: 8, right: 12, bottom: 0, left: 12 } }
           }
-        )
-        .setFooter({ text: "John-Bot • Experimental AI-style analysis" });
+        };
+        return "https://quickchart.io/chart?width=720&height=420&devicePixelRatio=2&format=png&version=4&c=" + encodeURIComponent(JSON.stringify(chart));
+      })();
+
+      const infoEmbed = new EmbedBuilder()
+        .setColor(score === null ? 0x5865f2 : score >= 70 ? 0xed6a5a : score >= 40 ? 0xe5b454 : 0x57c785)
+        .setTitle(score === null ? "AI ANALYSIS" : `AI-LIKENESS • ${score}%`)
+        .setDescription(score === null
+          ? detection.note
+          : `Estimated AI-style likelihood: **${score}%**\n\n${detection.label}\n\n-# Experimental indicator — not proof that a message was written by AI.`)
+        .setFooter({ text: "John-Bot • English-only AI analysis" });
+
+      if (gaugeUrl) infoEmbed.setImage(gaugeUrl);
       await interaction.reply({ embeds: [infoEmbed], ephemeral: true, allowedMentions: { parse: [] } });
       return;
     }
