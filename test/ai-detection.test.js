@@ -1,10 +1,16 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {analyzeText,extractFeatures,referenceCount,featureCount}=require("../src/ai-detection");
+const {analyzeText,extractFeatures,referenceCount,featureCount,detectLanguage}=require("../src/ai-detection");
 const sample="People often change their plans when circumstances shift. However, this does not mean that every unexpected event is harmful. In many ways, the experience may create another opportunity to learn, although the result depends on the choices people make. A useful response is to consider the available options, recognise the limits of the situation, and decide what can reasonably be done next. Ultimately, progress comes from repeated decisions rather than a single dramatic moment.";
 test("loads thirty varied reference texts",()=>assert.equal(referenceCount,30));
 test("extracts the complete feature vector",()=>{const f=extractFeatures(sample);assert.equal(f.length,featureCount);assert.equal(featureCount,28);assert.ok(f.every(Number.isFinite));});
 test("Unicode tokenization handles Polish and English",()=>{const f=extractFeatures("Zażółć gęślą jaźń — however, this is a sentence.");assert.equal(f.length,28);assert.ok(f.every(Number.isFinite));});
+test("language gate recognizes normal English",()=>{assert.equal(detectLanguage(sample).language,"English");});
+test("language gate recognizes Polish with diacritics",()=>{assert.equal(detectLanguage("To jest bardzo ważne, ponieważ nie możemy usuwać polskich wiadomości.").language,"Polish");});
+test("language gate recognizes Polish without diacritics",()=>{assert.equal(detectLanguage("To jest bardzo wazne, poniewaz nie mozemy usuwac polskich wiadomosci.").language,"Polish");});
+test("Polish messages are skipped and explicitly left unchanged",()=>{const r=analyzeText("To jest bardzo ważna wiadomość, ponieważ użytkownik napisał ją po polsku. Nie wolno jej usuwać ani poprawiać. Powinna zostać zachowana dokładnie w oryginalnej formie.");assert.equal(r.rate,null);assert.equal(r.language,"Polish");assert.match(r.label,/Polish text — skipped/);assert.match(r.note,/left unchanged/i);assert.match(r.note,/excluded from AI detection and training/i);});
+test("uncertain-language text is skipped rather than guessed",()=>{const r=analyzeText("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum feugiat, neque sed tempor varius, nunc arcu consequat lorem, vitae.");assert.equal(r.rate,null);assert.equal(r.language,"unknown");});
+test("short English text passes language gate but remains below analysis minimum",()=>{const r=analyzeText("This is a short English message.");assert.equal(r.rate,null);assert.equal(r.language,"English");assert.equal(r.label,"Not enough text");});
 test("returns not enough text for short messages",()=>{const r=analyzeText("This is a short message.");assert.equal(r.rate,null);assert.equal(r.label,"Not enough text");});
-test("returns a bounded score for longer text",()=>{const r=analyzeText(sample.repeat(3));assert.ok(Number.isInteger(r.rate));assert.ok(r.rate>=0&&r.rate<=100);assert.ok(Array.isArray(r.signals));assert.ok(Number.isInteger(r.referenceSimilarity));assert.match(r.note,/proof of AI authorship/i);});
+test("returns a bounded score for longer text",()=>{const r=analyzeText(sample.repeat(3));assert.ok(Number.isInteger(r.rate));assert.ok(r.rate>=0&&r.rate<=100);assert.ok(Array.isArray(r.signals));assert.ok(Number.isInteger(r.referenceSimilarity));assert.match(r.note,/proof of AI authorship/i);assert.equal(r.language,"English");});
 test("em dash is one feature and never proof of AI authorship",()=>{const plain=extractFeatures(sample.repeat(3)),dashed=extractFeatures((sample+" — ").repeat(3));assert.ok(dashed[20]>plain[20]);});
