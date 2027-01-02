@@ -6,7 +6,7 @@ The detector uses a small, locally executed logistic-regression classifier train
 
 Run \`node scripts/train-ai-model.js\` with Node.js 20+ and an internet connection. The trainer:
 - Downloads the selected HC3 subsets (\`wiki_csai\` and \`reddit_eli5\`).
-- Downloads ŚMIGIEL's official training.txt/training.key and testB.txt/testB.key files from Zenodo; creates validation as a deterministic 10% holdout from train, and uses the separate official testB split for final evaluation.
+- Reads the official ŚMIGIEL train and test_b Parquet files directly from Hugging Face with a local Parquet reader; creates validation as a deterministic 10% holdout from train and uses test_b for final evaluation.
 - Adds Polish-aware stopword, pronoun, transition, hedge, framing, conclusion and passive-voice patterns.
 - Uses the dataset's existing split boundaries, trains logistic regression, and chooses a shared threshold only when each validation source has a false-positive rate at or below 10%.
 - Writes \`data/ai-model.json\` and \`data/ai-training-report.json\`, including pooled and per-source metrics.
