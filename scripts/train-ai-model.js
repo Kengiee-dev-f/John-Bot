@@ -69,7 +69,7 @@ function standardize(train){
  return{means,scales};
 }
 function sigmoid(x){if(x>=0)return 1/(1+Math.exp(-x));const e=Math.exp(x);return e/(1+e);}
-function fit(train,means,scales){
+function fit(train,means,scales,polishWeight=1){
  const weights=Array(FEATURE_NAMES.length).fill(0);let intercept=0;
  const learningRate=.12,regularization=.015,epochs=180;
  for(let epoch=0;epoch<epochs;epoch++){
@@ -77,7 +77,7 @@ function fit(train,means,scales){
   for(const item of train){
    let logit=intercept;
    for(let j=0;j<weights.length;j++)logit+=weights[j]*((item.features[j]-means[j])/scales[j]);
-   const sampleWeight=item.source==="SMIGIEL/Polish"?2:1;
+   const sampleWeight=item.source==="SMIGIEL/Polish"?polishWeight:1;
    const error=(sigmoid(logit)-item.label)*sampleWeight;interceptGradient+=error;
    for(let j=0;j<weights.length;j++)gradients[j]+=error*((item.features[j]-means[j])/scales[j]);
   }
@@ -98,6 +98,27 @@ function bySource(items,model,threshold){
  for(const source of sources)result[source]=metrics(items.filter(x=>x.source===source),model,threshold);
  return result;
 }
+function trainOne(name,trainItems,validationItems,testItems,polishWeight=1,minConstrainedSources=1){
+ if(trainItems.length<500||validationItems.length<100||testItems.length<100)throw new Error("Insufficient data for "+name+" model.");
+ const {means,scales}=standardize(trainItems),fitted=fit(trainItems,means,scales,polishWeight),model={...fitted,means,scales};
+ const validationBySource=bySource(validationItems,model,.5);
+ let threshold=.5,best=-1,thresholdConstraintMet=false;
+ for(let t=.20;t<=.9501;t+=.01){
+  const sourceMetrics=bySource(validationItems,model,t);
+  const values=Object.entries(sourceMetrics).filter(([,m])=>m.samples>=400).map(([,m])=>m);
+  if(values.length<minConstrainedSources||values.some(m=>m.falsePositiveRate>.10))continue;
+  const score=Math.min(...values.map(m=>m.balancedAccuracy));
+  if(score>best){best=score;threshold=Number(t.toFixed(2));thresholdConstraintMet=true;}
+ }
+ const validation=metrics(validationItems,model,threshold),heldOutTest=metrics(testItems,model,threshold);
+ const validationSourceMetrics=bySource(validationItems,model,threshold);
+ const testSourceMetrics=bySource(testItems,model,threshold);
+ return{
+  weights:fitted.weights,means,scales,intercept:fitted.intercept,threshold,
+  dataset:{name,sources:[]},
+  metrics:{threshold,validation,validationBySource:validationSourceMetrics,heldOutTest,heldOutTestBySource:testSourceMetrics,validationFprConstraint:.10,validationFprConstraintMinSamples:400,validationFprConstraintSources:Object.entries(validationSourceMetrics).filter(([,m])=>m.samples>=400).map(([source])=>source),validationFprConstraintMet:thresholdConstraintMet}
+ };
+}
 async function main(){
  const examples={train:[],validation:[],test:[]},seen=new Set();
  for(const dataset of HC3_DATASETS)await readHc3Dataset(dataset,examples,seen);
@@ -106,25 +127,28 @@ async function main(){
  for(const split of Object.keys(examples))examples[split]=examples[split].map(x=>({...x,features:extractFeatures(x.text)}));
  const counts=split=>({human:examples[split].filter(x=>x.label===0).length,ai:examples[split].filter(x=>x.label===1).length,bySource:Object.fromEntries([...new Set(examples[split].map(x=>x.source))].sort().map(source=>[source,{human:examples[split].filter(x=>x.source===source&&x.label===0).length,ai:examples[split].filter(x=>x.source===source&&x.label===1).length}]))});
  if(examples.train.length<1000||examples.validation.length<100||examples.test.length<100)throw new Error("Not enough balanced data: "+JSON.stringify({train:counts("train"),validation:counts("validation"),test:counts("test")}));
- const {means,scales}=standardize(examples.train),fitted=fit(examples.train,means,scales),model={...fitted,means,scales};
- let threshold=.5,best=-1,thresholdConstraintMet=false;
- for(let t=.20;t<=.9001;t+=.01){
-  const sourceMetrics=bySource(examples.validation,model,t),values=Object.entries(sourceMetrics).filter(([,m])=>m.samples>=400).map(([,m])=>m);
-  if(values.length<2||values.some(m=>m.falsePositiveRate>.10))continue;
-  const score=Math.min(...values.map(m=>m.balancedAccuracy));
-  if(score>best){best=score;threshold=Number(t.toFixed(2));thresholdConstraintMet=true;}
- }
- const validation=metrics(examples.validation,model,threshold),heldOutTest=metrics(examples.test,model,threshold);
+ const select=(split,predicate)=>examples[split].filter(predicate);
+ const englishTrain=select("train",x=>x.source.startsWith("HC3/")),englishValidation=select("validation",x=>x.source.startsWith("HC3/")),englishTest=select("test",x=>x.source.startsWith("HC3/"));
+ const polishTrain=select("train",x=>x.source==="SMIGIEL/Polish"),polishValidation=select("validation",x=>x.source==="SMIGIEL/Polish"),polishTest=select("test",x=>x.source==="SMIGIEL/Polish");
+ const commonDatasetSources=HC3_DATASETS.map(x=>({name:"HC3/"+x.name,license:x.sourceLicense,url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3"})).concat([{name:"ŚMIGIEL",license:"CC BY 4.0",url:"https://huggingface.co/datasets/strebeyko/smigiel",paper:"Strebeyko, Wróblewska & Przybyła (2026), Śmigiel Dataset: Laying Foundations for Investigating Machine-Generated Text Detection in Polish, LREC 2026, DOI 10.63317/3p7ghe9pfm8v"}]);
+ const english=trainOne("English HC3 classifier",englishTrain,englishValidation,englishTest,1,1);
+ english.dataset.sources=commonDatasetSources.filter(x=>x.name.startsWith("HC3/"));
+ const polish=trainOne("Polish ŚMIGIEL classifier",polishTrain,polishValidation,polishTest,1,1);
+ polish.dataset.sources=commonDatasetSources.filter(x=>x.name==="ŚMIGIEL");
+ const combined=trainOne("Combined HC3 + ŚMIGIEL fallback classifier",examples.train,examples.validation,examples.test,2,2);
+ combined.dataset.sources=commonDatasetSources;
  const output={
-  version:3,trainedAt:new Date().toISOString(),featureNames:FEATURE_NAMES,means,scales,weights:fitted.weights,intercept:fitted.intercept,threshold,
-  dataset:{name:"HC3 + ŚMIGIEL Polish Human/Machine Text Corpus",sources:HC3_DATASETS.map(x=>({name:"HC3/"+x.name,license:x.sourceLicense,url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3"})).concat([{name:"ŚMIGIEL",license:"CC BY 4.0",url:"https://huggingface.co/datasets/strebeyko/smigiel",paper:"Strebeyko, Wróblewska & Przybyła (2026), Śmigiel Dataset: Laying Foundations for Investigating Machine-Generated Text Detection in Polish, LREC 2026, DOI 10.63317/3p7ghe9pfm8v"}]),licenseNotes:"HC3 is CC-BY-SA-4.0 with source-specific restrictions; ŚMIGIEL is CC-BY-4.0. Preserve dataset attribution."},
+  version:4,trainedAt:new Date().toISOString(),featureNames:FEATURE_NAMES,
+  weights:combined.weights,means:combined.means,scales:combined.scales,intercept:combined.intercept,threshold:combined.threshold,
+  dataset:{name:"Language-routed HC3 English + ŚMIGIEL Polish detectors",sources:commonDatasetSources,licenseNotes:"HC3 is CC-BY-SA-4.0 with source-specific restrictions; ŚMIGIEL is CC-BY-4.0. Preserve dataset attribution."},
+  metrics:combined.metrics,
+  models:{english,polish,combined},
   counts:{train:counts("train"),validation:counts("validation"),test:counts("test")},
-  metrics:{threshold,validation,validationBySource:bySource(examples.validation,model,threshold),heldOutTest,heldOutTestBySource:bySource(examples.test,model,threshold),validationFprConstraint:0.10,validationFprConstraintMinSamples:400,validationFprConstraintSources:Object.entries(bySource(examples.validation,model,threshold)).filter(([,m])=>m.samples>=400).map(([source])=>source),validationFprConstraintMet:thresholdConstraintMet},
-  limitations:["HC3 contains older English question-answering material; ŚMIGIEL adds Polish text from multiple domains and eight LLM families.","The model remains a small stylometric logistic-regression classifier and may not generalize to casual short Discord messages, unseen genres, newer generators or heavily edited hybrid text. Low-sample validation sources are reported but excluded from threshold selection to avoid overfitting a tiny subset.","Per-source held-out results are more informative than a pooled score; neither is guaranteed real-world Discord accuracy.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
+  limitations:["English messages use a dedicated HC3 model; Polish messages use a dedicated ŚMIGIEL model; mixed or uncertain-language messages use the combined fallback model.","HC3 contains older English question-answering material; ŚMIGIEL adds Polish text from multiple domains and eight LLM families.","The Polish test uses the separate official test_b split, containing more unseen generator/domain configurations than test_a.","Low-sample validation sources are reported but excluded from threshold selection to avoid overfitting a tiny subset.","The models are stylometric logistic-regression classifiers and may not generalize to casual short Discord messages, new generators or heavily edited human/AI hybrid text.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
  };
  const root=path.join(__dirname,"..");
  fs.writeFileSync(path.join(root,"data","ai-model.json"),JSON.stringify(output,null,2)+"\n");
- fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,dataset:output.dataset,counts:output.counts,metrics:output.metrics,limitations:output.limitations},null,2)+"\n");
- console.log(JSON.stringify({counts:output.counts,metrics:output.metrics},null,2));
+ fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,dataset:output.dataset,counts:output.counts,metrics:output.metrics,models:{english:english.metrics,polish:polish.metrics,combined:combined.metrics},limitations:output.limitations},null,2)+"\n");
+ console.log(JSON.stringify({counts:output.counts,models:{english:english.metrics,polish:polish.metrics,combined:combined.metrics}},null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
