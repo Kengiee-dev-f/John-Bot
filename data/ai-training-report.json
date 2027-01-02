@@ -1,7 +1,7 @@
 {
-  "trainedAt": "2027-01-02T08:20:21.043Z",
+  "trainedAt": "2027-01-02T08:25:27.256Z",
   "dataset": {
-    "name": "HC3 + ŚMIGIEL Polish Human/Machine Text Corpus",
+    "name": "Language-routed HC3 English + ŚMIGIEL Polish detectors",
     "sources": [
       {
         "name": "HC3/wiki_csai",
@@ -212,10 +212,324 @@
     ],
     "validationFprConstraintMet": true
   },
+  "models": {
+    "english": {
+      "threshold": 0.49,
+      "validation": {
+        "samples": 3094,
+        "accuracy": 0.9159663865546218,
+        "precision": 0.9101338432122371,
+        "recall": 0.9230769230769231,
+        "f1": 0.9165596919127086,
+        "falsePositiveRate": 0.09114414996767937,
+        "balancedAccuracy": 0.9159663865546219,
+        "confusion": {
+          "truePositive": 1428,
+          "trueNegative": 1406,
+          "falsePositive": 141,
+          "falseNegative": 119
+        }
+      },
+      "validationBySource": {
+        "HC3/reddit_eli5": {
+          "samples": 2962,
+          "accuracy": 0.9193112761647535,
+          "precision": 0.9167785234899329,
+          "recall": 0.9223497636731938,
+          "f1": 0.9195557051497812,
+          "falsePositiveRate": 0.0837272113436867,
+          "balancedAccuracy": 0.9193112761647535,
+          "confusion": {
+            "truePositive": 1366,
+            "trueNegative": 1357,
+            "falsePositive": 124,
+            "falseNegative": 115
+          }
+        },
+        "HC3/wiki_csai": {
+          "samples": 132,
+          "accuracy": 0.8409090909090909,
+          "precision": 0.7848101265822784,
+          "recall": 0.9393939393939394,
+          "f1": 0.8551724137931035,
+          "falsePositiveRate": 0.25757575757575757,
+          "balancedAccuracy": 0.8409090909090909,
+          "confusion": {
+            "truePositive": 62,
+            "trueNegative": 49,
+            "falsePositive": 17,
+            "falseNegative": 4
+          }
+        }
+      },
+      "heldOutTest": {
+        "samples": 3164,
+        "accuracy": 0.9178255372945638,
+        "precision": 0.9090346534653465,
+        "recall": 0.9285714285714286,
+        "f1": 0.9186991869918698,
+        "falsePositiveRate": 0.09292035398230089,
+        "balancedAccuracy": 0.9178255372945638,
+        "confusion": {
+          "truePositive": 1469,
+          "trueNegative": 1435,
+          "falsePositive": 147,
+          "falseNegative": 113
+        }
+      },
+      "heldOutTestBySource": {
+        "HC3/reddit_eli5": {
+          "samples": 3026,
+          "accuracy": 0.9236615994712492,
+          "precision": 0.9206036745406824,
+          "recall": 0.9272967614011897,
+          "f1": 0.9239380968060585,
+          "falsePositiveRate": 0.07997356245869135,
+          "balancedAccuracy": 0.9236615994712492,
+          "confusion": {
+            "truePositive": 1403,
+            "trueNegative": 1392,
+            "falsePositive": 121,
+            "falseNegative": 110
+          }
+        },
+        "HC3/wiki_csai": {
+          "samples": 138,
+          "accuracy": 0.7898550724637681,
+          "precision": 0.717391304347826,
+          "recall": 0.9565217391304348,
+          "f1": 0.8198757763975156,
+          "falsePositiveRate": 0.37681159420289856,
+          "balancedAccuracy": 0.7898550724637681,
+          "confusion": {
+            "truePositive": 66,
+            "trueNegative": 43,
+            "falsePositive": 26,
+            "falseNegative": 3
+          }
+        }
+      },
+      "validationFprConstraint": 0.1,
+      "validationFprConstraintMinSamples": 400,
+      "validationFprConstraintSources": [
+        "HC3/reddit_eli5"
+      ],
+      "validationFprConstraintMet": true
+    },
+    "polish": {
+      "threshold": 0.61,
+      "validation": {
+        "samples": 2000,
+        "accuracy": 0.77,
+        "precision": 0.8729281767955801,
+        "recall": 0.632,
+        "f1": 0.7331786542923434,
+        "falsePositiveRate": 0.092,
+        "balancedAccuracy": 0.77,
+        "confusion": {
+          "truePositive": 632,
+          "trueNegative": 908,
+          "falsePositive": 92,
+          "falseNegative": 368
+        }
+      },
+      "validationBySource": {
+        "SMIGIEL/Polish": {
+          "samples": 2000,
+          "accuracy": 0.77,
+          "precision": 0.8729281767955801,
+          "recall": 0.632,
+          "f1": 0.7331786542923434,
+          "falsePositiveRate": 0.092,
+          "balancedAccuracy": 0.77,
+          "confusion": {
+            "truePositive": 632,
+            "trueNegative": 908,
+            "falsePositive": 92,
+            "falseNegative": 368
+          }
+        }
+      },
+      "heldOutTest": {
+        "samples": 2000,
+        "accuracy": 0.7405,
+        "precision": 0.7972805933250927,
+        "recall": 0.645,
+        "f1": 0.7131011608623549,
+        "falsePositiveRate": 0.164,
+        "balancedAccuracy": 0.7404999999999999,
+        "confusion": {
+          "truePositive": 645,
+          "trueNegative": 836,
+          "falsePositive": 164,
+          "falseNegative": 355
+        }
+      },
+      "heldOutTestBySource": {
+        "SMIGIEL/Polish": {
+          "samples": 2000,
+          "accuracy": 0.7405,
+          "precision": 0.7972805933250927,
+          "recall": 0.645,
+          "f1": 0.7131011608623549,
+          "falsePositiveRate": 0.164,
+          "balancedAccuracy": 0.7404999999999999,
+          "confusion": {
+            "truePositive": 645,
+            "trueNegative": 836,
+            "falsePositive": 164,
+            "falseNegative": 355
+          }
+        }
+      },
+      "validationFprConstraint": 0.1,
+      "validationFprConstraintMinSamples": 400,
+      "validationFprConstraintSources": [
+        "SMIGIEL/Polish"
+      ],
+      "validationFprConstraintMet": true
+    },
+    "combined": {
+      "threshold": 0.61,
+      "validation": {
+        "samples": 5094,
+        "accuracy": 0.8150765606595995,
+        "precision": 0.8994524639123942,
+        "recall": 0.7094621122889674,
+        "f1": 0.7932396839332747,
+        "falsePositiveRate": 0.07930899096976836,
+        "balancedAccuracy": 0.8150765606595995,
+        "confusion": {
+          "truePositive": 1807,
+          "trueNegative": 2345,
+          "falsePositive": 202,
+          "falseNegative": 740
+        }
+      },
+      "validationBySource": {
+        "HC3/reddit_eli5": {
+          "samples": 2962,
+          "accuracy": 0.8663065496286293,
+          "precision": 0.9364440868865648,
+          "recall": 0.7859554355165429,
+          "f1": 0.8546255506607929,
+          "falsePositiveRate": 0.053342336259284265,
+          "balancedAccuracy": 0.8663065496286293,
+          "confusion": {
+            "truePositive": 1164,
+            "trueNegative": 1402,
+            "falsePositive": 79,
+            "falseNegative": 317
+          }
+        },
+        "HC3/wiki_csai": {
+          "samples": 132,
+          "accuracy": 0.75,
+          "precision": 0.6941176470588235,
+          "recall": 0.8939393939393939,
+          "f1": 0.7814569536423842,
+          "falsePositiveRate": 0.3939393939393939,
+          "balancedAccuracy": 0.75,
+          "confusion": {
+            "truePositive": 59,
+            "trueNegative": 40,
+            "falsePositive": 26,
+            "falseNegative": 7
+          }
+        },
+        "SMIGIEL/Polish": {
+          "samples": 2000,
+          "accuracy": 0.7435,
+          "precision": 0.8575624082232012,
+          "recall": 0.584,
+          "f1": 0.6948245092207019,
+          "falsePositiveRate": 0.097,
+          "balancedAccuracy": 0.7435,
+          "confusion": {
+            "truePositive": 584,
+            "trueNegative": 903,
+            "falsePositive": 97,
+            "falseNegative": 416
+          }
+        }
+      },
+      "heldOutTest": {
+        "samples": 5164,
+        "accuracy": 0.8210689388071263,
+        "precision": 0.879231473010064,
+        "recall": 0.7443841982958946,
+        "f1": 0.8062080536912751,
+        "falsePositiveRate": 0.10224632068164213,
+        "balancedAccuracy": 0.8210689388071262,
+        "confusion": {
+          "truePositive": 1922,
+          "trueNegative": 2318,
+          "falsePositive": 264,
+          "falseNegative": 660
+        }
+      },
+      "heldOutTestBySource": {
+        "HC3/reddit_eli5": {
+          "samples": 3026,
+          "accuracy": 0.8807005948446794,
+          "precision": 0.9403669724770642,
+          "recall": 0.8129543952412426,
+          "f1": 0.8720311946118399,
+          "falsePositiveRate": 0.051553205551883675,
+          "balancedAccuracy": 0.8807005948446794,
+          "confusion": {
+            "truePositive": 1230,
+            "trueNegative": 1435,
+            "falsePositive": 78,
+            "falseNegative": 283
+          }
+        },
+        "HC3/wiki_csai": {
+          "samples": 138,
+          "accuracy": 0.7753623188405797,
+          "precision": 0.7111111111111111,
+          "recall": 0.927536231884058,
+          "f1": 0.8050314465408805,
+          "falsePositiveRate": 0.37681159420289856,
+          "balancedAccuracy": 0.7753623188405797,
+          "confusion": {
+            "truePositive": 64,
+            "trueNegative": 43,
+            "falsePositive": 26,
+            "falseNegative": 5
+          }
+        },
+        "SMIGIEL/Polish": {
+          "samples": 2000,
+          "accuracy": 0.734,
+          "precision": 0.7969543147208121,
+          "recall": 0.628,
+          "f1": 0.7024608501118568,
+          "falsePositiveRate": 0.16,
+          "balancedAccuracy": 0.734,
+          "confusion": {
+            "truePositive": 628,
+            "trueNegative": 840,
+            "falsePositive": 160,
+            "falseNegative": 372
+          }
+        }
+      },
+      "validationFprConstraint": 0.1,
+      "validationFprConstraintMinSamples": 400,
+      "validationFprConstraintSources": [
+        "HC3/reddit_eli5",
+        "SMIGIEL/Polish"
+      ],
+      "validationFprConstraintMet": true
+    }
+  },
   "limitations": [
+    "English messages use a dedicated HC3 model; Polish messages use a dedicated ŚMIGIEL model; mixed or uncertain-language messages use the combined fallback model.",
     "HC3 contains older English question-answering material; ŚMIGIEL adds Polish text from multiple domains and eight LLM families.",
-    "The model remains a small stylometric logistic-regression classifier and may not generalize to casual short Discord messages, unseen genres, newer generators or heavily edited hybrid text. Low-sample validation sources are reported but excluded from threshold selection to avoid overfitting a tiny subset.",
-    "Per-source held-out results are more informative than a pooled score; neither is guaranteed real-world Discord accuracy.",
+    "The Polish test uses the separate official test_b split, containing more unseen generator/domain configurations than test_a.",
+    "Low-sample validation sources are reported but excluded from threshold selection to avoid overfitting a tiny subset.",
+    "The models are stylometric logistic-regression classifiers and may not generalize to casual short Discord messages, new generators or heavily edited human/AI hybrid text.",
     "Scores are not calibrated probabilities and must never be treated as proof of authorship."
   ]
 }
