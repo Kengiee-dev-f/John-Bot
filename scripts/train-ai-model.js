@@ -7,7 +7,7 @@ const DATASETS=[
  {name:"wiki_csai",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3/resolve/main/wiki_csai.jsonl",sourceLicense:"Wikipedia-derived; CC BY-SA applies"},
  {name:"reddit_eli5",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3/resolve/main/reddit_eli5.jsonl",sourceLicense:"ELI5-derived; BSD source terms apply"}
 ];
-const MIN_WORDS=35,MIN_CHARS=180,MAX_PAIRS=30000;
+const MIN_WORDS=35,MIN_CHARS=180,LONG_MESSAGE_WORDS=60,TARGET_LONG_RECALL=0.93,MAX_PAIRS=30000;
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function chooseAnswer(values){if(!Array.isArray(values))return null;return values.find(v=>typeof v==="string"&&v.trim().length>=MIN_CHARS&&tokenize(v).length>=MIN_WORDS)?.trim()||null;}
 async function readDataset(dataset,examples,seen){
@@ -73,26 +73,31 @@ async function main(){
  // The held-out test split is measured every cycle but NEVER used to update weights or choose thresholds.
  let sampleWeights=Array(examples.train.length).fill(1),fitted=null;
  const trainingRounds=[],cycleResults=[];
+ const longValidation=examples.validation.filter(x=>tokenize(x.text).length>=LONG_MESSAGE_WORDS);
+ const longTest=examples.test.filter(x=>tokenize(x.text).length>=LONG_MESSAGE_WORDS);
+ const longTrain=examples.train.map((x,i)=>({item:x,index:i})).filter(x=>tokenize(x.item.text).length>=LONG_MESSAGE_WORDS);
  function chooseThreshold(candidate){
-  // Improve AI recall while keeping validation false-positive rate at or below 5%.
-  let threshold=.99,bestF1=-1,bestRecall=-1,found=false;
-  for(let t=.20;t<=.9901;t+=.005){
-   const candidateThreshold=Number(t.toFixed(3));
-   const m=metrics(examples.validation,candidate,candidateThreshold);
-   if(m.falsePositiveRate<=.05 && (m.f1>bestF1 || (m.f1===bestF1&&m.recall>bestRecall))){
-    bestF1=m.f1;bestRecall=m.recall;threshold=candidateThreshold;found=true;
+  // Target >=93% recall on longer ticket-like descriptions, choosing the strictest threshold that meets it.
+  let threshold=.05,bestPrecision=-1,found=false;
+  for(let t=.05;t<=.9901;t+=.0025){
+   const candidateThreshold=Number(t.toFixed(4));
+   const m=metrics(longValidation,candidate,candidateThreshold);
+   if(m.recall>=TARGET_LONG_RECALL && (candidateThreshold>threshold || !found)){
+    threshold=candidateThreshold;bestPrecision=m.precision;found=true;
+   }else if(found && Math.abs(candidateThreshold-threshold)<1e-9 && m.precision>bestPrecision){
+    bestPrecision=m.precision;
    }
   }
   if(!found){
-   let lowest=Infinity,bestBalanced=-1;
-   for(let t=.20;t<=.9901;t+=.005){
-    const candidateThreshold=Number(t.toFixed(3)),m=metrics(examples.validation,candidate,candidateThreshold);
-    if(m.falsePositiveRate<lowest || (m.falsePositiveRate===lowest&&m.balancedAccuracy>bestBalanced)){
-     lowest=m.falsePositiveRate;bestBalanced=m.balancedAccuracy;threshold=candidateThreshold;
+   let bestRecall=-1;
+   for(let t=.05;t<=.9901;t+=.0025){
+    const candidateThreshold=Number(t.toFixed(4)),m=metrics(longValidation,candidate,candidateThreshold);
+    if(m.recall>bestRecall || (m.recall===bestRecall&&m.precision>bestPrecision)){
+     bestRecall=m.recall;bestPrecision=m.precision;threshold=candidateThreshold;
     }
    }
   }
-  return threshold;
+  return {threshold,targetMet:metrics(longValidation,candidate,threshold).recall>=TARGET_LONG_RECALL};
  }
  for(let cycle=1;cycle<=4;cycle++){
   fitted=fit(examples.train,means,scales,sampleWeights,fitted);
@@ -101,7 +106,7 @@ async function main(){
   const validation=metrics(examples.validation,model,threshold);
   const heldOutTest=metrics(examples.test,model,threshold);
   const trainMetrics=metrics(examples.train,model,threshold);
-  cycleResults.push({cycle,threshold,train:trainMetrics,validation,test:heldOutTest});
+  cycleResults.push({cycle,threshold,targetLongRecallMetOnValidation:thresholdChoice.targetMet,train:trainMetrics,validation,test:heldOutTest,longValidation:longValidationMetrics,longTest:longTestMetrics});
   trainingRounds.push({round:cycle,trainingMistakes:trainMetrics.confusion.falsePositive+trainMetrics.confusion.falseNegative,
    trainingErrorRate:1-trainMetrics.accuracy,falsePositives:trainMetrics.confusion.falsePositive,
    falseNegatives:trainMetrics.confusion.falseNegative,validationRecall:validation.recall,
@@ -132,14 +137,14 @@ async function main(){
   version:3,trainedAt:new Date().toISOString(),featureNames:FEATURE_NAMES,means,scales,weights:fitted.weights,intercept:fitted.intercept,threshold,
   dataset:{name:"Human ChatGPT Comparison Corpus (HC3)",revision:"4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3",license:"CC-BY-SA-4.0; source-specific restrictions apply",selectedSources:DATASETS.map(x=>({name:x.name,sourceLicense:x.sourceLicense})),attribution:"Guo et al. (2023), How Close is ChatGPT to Human Experts? Comparison Corpus, Evaluation, and Detection."},
   counts:{train:counts("train"),validation:counts("validation"),test:counts("test")},
-  metrics:{threshold,validation,heldOutTest},trainingRounds,cycleResults,
-  thresholdPolicy:"Four train-test-refine cycles. Each threshold maximizes validation F1 subject to validation false-positive rate <= 5%; held-out test is evaluation-only and never used for training or threshold selection.",
-  languagePolicy:"English-only: every human and AI sample must pass the conservative English language gate; Polish and uncertain-language samples are excluded.",
+  metrics:{threshold,validation,heldOutTest,longValidation:longValidationMetrics,longTest:longTestMetrics},trainingRounds,cycleResults,
+  thresholdPolicy:"Four train-test-refine cycles. Select the strictest threshold achieving >=93% recall on validation samples of at least 60 words; if unattainable, choose the threshold with highest long-text validation recall. Held-out test is evaluation-only and never used for training or threshold selection.",
+  languagePolicy:"English-only: every human and AI sample must pass the conservative English language gate; Polish and uncertain-language samples are excluded.",\n  targetProfile:{focus:"long ticket descriptions and detailed reports",minimumWordsForLongMetric:LONG_MESSAGE_WORDS,targetRecall:TARGET_LONG_RECALL,longValidationSamples:longValidation.length,longTestSamples:longTest.length},
   limitations:["HC3 mainly compares human answers with older ChatGPT answers.","The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages or newer models.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
  };
  const root=path.join(__dirname,"..");
  fs.writeFileSync(path.join(root,"data","ai-model.json"),JSON.stringify(output,null,2)+"\n");
- fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,counts:output.counts,metrics:output.metrics,trainingRounds:output.trainingRounds,cycleResults:output.cycleResults,thresholdPolicy:output.thresholdPolicy,dataset:output.dataset,languagePolicy:output.languagePolicy,limitations:output.limitations},null,2)+"\n");
+ fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,counts:output.counts,metrics:output.metrics,trainingRounds:output.trainingRounds,cycleResults:output.cycleResults,thresholdPolicy:output.thresholdPolicy,targetProfile:output.targetProfile,dataset:output.dataset,languagePolicy:output.languagePolicy,limitations:output.limitations},null,2)+"\n");
  console.log(JSON.stringify({counts:output.counts,metrics:output.metrics,languagePolicy:output.languagePolicy},null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
