@@ -18,18 +18,18 @@ John-Bot is a private, user-installed Discord application for evidence capture a
 - Downloads original attachments immediately and stores them separately.
 - Writes a SHA-256 integrity manifest for the saved message JSON and original attachments. Hashes can reveal later file changes; they do not independently prove message authenticity.
 - Generates one evidence-card SVG representation for the message. It is not a real Discord screenshot; separate image/video previews per attachment are not implemented yet.
-- Returns the evidence package in a private ephemeral interaction response. It does not rely on bot DMs.
+- Sends one dark embed and one `evidence-<ID>.txt` transcript to the owner's DMs. The TXT contains message context, metadata, serialized JSON, attachment links, and SHA-256 hashes; binary attachments remain in persistent storage and are not embedded in TXT. If DMs are unavailable, the same single TXT is returned in the private interaction response.
 
 ### Infraction Logger
 - Right-click a message and choose **Apps → Create Infraction Log**.
 - Captures the evidence first, then displays a private button to open the report form.
 - The form asks for target user ID, infraction level, punishment issued, and reason.
-- Produces a ready-to-review report with the evidence files in a private ephemeral response.
+- Produces one combined TXT containing the infraction report and full evidence transcript, then sends it to the owner's DMs. If DMs are unavailable, it is returned in the private interaction response. The app does not automatically punish users.
 - Does not automatically punish users or infer points from LI/MI/HI/SI. Staff must review the classification and punishment.
 
 ### Private retrieval
 - `/mylogs` lists your latest saved evidence records privately.
-- `/getlog evidence_id:<ID>` retrieves one of your saved records privately.
+- `/getlog evidence_id:<ID>` sends one TXT transcript for a saved record to your DMs, with a private interaction fallback if DMs are unavailable.
 - Users can only retrieve records they personally saved.
 
 ## Requirements
@@ -51,8 +51,7 @@ John-Bot is a private, user-installed Discord application for evidence capture a
 
 1. Copy `.env.example` to `.env` and fill in `DISCORD_TOKEN` and `CLIENT_ID`.
 2. Run `npm install`.
-3. Run `npm run register` to register the global User Install commands.
-4. Run `npm start`.
+3. Run `npm start`. The `prestart` script automatically registers the global User Install commands before the bot starts. On FadeHost, use `npm start` as the startup command.
 
 Commands are registered globally and explicitly use `USER_INSTALL` with the `GUILD` and `PRIVATE_CHANNEL` interaction contexts. Do not set a `GUILD_ID`; guild-scoped commands are not used in this setup.
 
@@ -60,8 +59,8 @@ Commands are registered globally and explicitly use `USER_INSTALL` with the `GUI
 
 - `DISCORD_TOKEN` — Discord bot token used by the app's runtime connection
 - `CLIENT_ID` — Discord application ID
-- `EVIDENCE_DIR` — evidence file directory (default: `./data/evidence`)
-- `DATABASE_PATH` — SQLite database path (default: `./data/john-bot.sqlite`)
+- `EVIDENCE_DIR` — evidence file directory (default: `/data/evidence`)
+- `DATABASE_PATH` — SQLite database path (default: `/data/john-bot.sqlite`)
 
 ## Storage and deployment
 
@@ -75,7 +74,7 @@ The app can only save data Discord exposes in the message context-menu interacti
 
 ## Current status
 
-The user-install command registration and private interaction-response flow are implemented in code. The Discord Developer Portal installation context still needs to be enabled, the commands need to be registered from the deployed environment, and the app must be tested with a real user-installed account. It has not yet been confirmed live.
+The user-install command registration, private interaction-response fallback, and DM delivery flow are implemented. The global commands are registered automatically by `npm start` through the `prestart` script. The Discord Developer Portal must have User Install enabled, and the deployed app still needs a live end-to-end test with the owner's user-installed account.
 
 ## Access control and security
 
