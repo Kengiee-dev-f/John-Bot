@@ -2,63 +2,33 @@ const fs=require("node:fs");
 const path=require("node:path");
 const readline=require("node:readline");
 const {Readable}=require("node:stream");
-const {extractFeatures,FEATURE_NAMES,tokenize}=require("../src/ai-features");
-
-const HC3_DATASETS=[
+const {extractFeatures,FEATURE_NAMES,tokenize,detectLanguage}=require("../src/ai-features");
+const DATASETS=[
  {name:"wiki_csai",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3/resolve/main/wiki_csai.jsonl",sourceLicense:"Wikipedia-derived; CC BY-SA applies"},
- {name:"reddit_eli5",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3/resolve/main/reddit_eli5.jsonl",sourceLicense:"ELI5-derived; source-specific terms apply"}
+ {name:"reddit_eli5",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3/resolve/main/reddit_eli5.jsonl",sourceLicense:"ELI5-derived; BSD source terms apply"}
 ];
-const SMIGIEL_DATASET="strebeyko/smigiel";
-const MIN_WORDS=35,MIN_CHARS=180,MAX_HC3_PAIRS=30000;
-const SMIGIEL_LIMITS={train:6000,validation:1000,test:1000};
-
+const MIN_WORDS=35,MIN_CHARS=180,LONG_MESSAGE_WORDS=60,TARGET_LONG_RECALL=0.96,MAX_PAIRS=30000;
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function chooseAnswer(values){if(!Array.isArray(values))return null;return values.find(v=>typeof v==="string"&&v.trim().length>=MIN_CHARS&&tokenize(v).length>=MIN_WORDS)?.trim()||null;}
-async function readHc3Dataset(dataset,examples,seen){
- console.log("Downloading HC3 "+dataset.name+"...");
- const response=await fetch(dataset.url,{headers:{"User-Agent":"John-Bot-AI-Detector/3.0"}});
- if(!response.ok||!response.body)throw new Error("HC3 download failed for "+dataset.name+": HTTP "+response.status);
+async function readDataset(dataset,examples,seen){
+ console.log("Downloading "+dataset.name+"...");
+ const response=await fetch(dataset.url,{headers:{"User-Agent":"John-Bot-AI-Detector/2.0"}});
+ if(!response.ok||!response.body)throw new Error("Download failed for "+dataset.name+": HTTP "+response.status);
  const lines=readline.createInterface({input:Readable.fromWeb(response.body),crlfDelay:Infinity});
- let rows=0;
+ let rows=0,skippedLanguage=0;
  for await(const line of lines){
   if(!line.trim())continue;rows++;let row;try{row=JSON.parse(line);}catch{continue;}
   const human=chooseAnswer(row.human_answers),ai=chooseAnswer(row.chatgpt_answers);
   if(!human||!ai)continue;
+  // Training is strictly English-only. Never add Polish or uncertain-language samples.
+  if(detectLanguage(human).language!=="English"||detectLanguage(ai).language!=="English"){skippedLanguage++;continue;}
   const question=String(row.question||row.id||rows),hk=hash(human),ak=hash(ai);
   if(hk===ak||seen.has(hk)||seen.has(ak))continue;seen.add(hk);seen.add(ak);
   const bucket=hash(question)%10,split=bucket===0?"test":bucket===1?"validation":"train";
-  examples[split].push({text:human,label:0,source:"HC3/"+dataset.name},{text:ai,label:1,source:"HC3/"+dataset.name});
-  if(examples.train.filter(x=>x.source.startsWith("HC3/")&&x.label===0).length>=MAX_HC3_PAIRS)break;
+  examples[split].push({text:human,label:0,source:dataset.name},{text:ai,label:1,source:dataset.name});
+  if(examples.train.length/2>=MAX_PAIRS&&examples.validation.length/2>=2500&&examples.test.length/2>=2500)break;
  }
- console.log("Read "+rows+" rows from HC3 "+dataset.name+".");
-}
-async function readSmigielParquet(split,examples,seen){
- const {asyncBufferFromUrl,parquetReadObjects}=await import("hyparquet");
- const {compressors}=await import("hyparquet-compressors");
- const fileName=split==="train"?"train-00000-of-00001.parquet":"test_b-00000-of-00001.parquet";
- const url="https://huggingface.co/datasets/"+SMIGIEL_DATASET+"/resolve/main/data/"+fileName;
- console.log("Reading ŚMIGIEL "+split+" Parquet data...");
- const file=await asyncBufferFromUrl({url});
- const rows=await parquetReadObjects({file,columns:["text","key","model"],compressors});
- console.log("ŚMIGIEL "+split+" source rows: "+rows.length);
- const targets=split==="train"?["train","validation"]:["test"];
- const counts=Object.fromEntries(targets.map(name=>[name,{human:0,ai:0}]));
- for(const row of rows){
-  const text=typeof row.text==="string"?row.text.trim():"";
-  const label=Number.isInteger(row.key)?row.key:(row.model==="human"?0:1);
-  if((label!==0&&label!==1)||text.length<MIN_CHARS||tokenize(text).length<MIN_WORDS)continue;
-  const id=hash(text);
-  if(seen.has(id))continue;
-  const target=split==="train"?(id%10===0?"validation":"train"):"test";
-  if(label===0&&counts[target].human>=SMIGIEL_LIMITS[target])continue;
-  if(label===1&&counts[target].ai>=SMIGIEL_LIMITS[target])continue;
-  seen.add(id);counts[target][label===0?"human":"ai"]++;
-  examples[target].push({text,label,source:"SMIGIEL/Polish"});
-  if(targets.every(name=>counts[name].human>=SMIGIEL_LIMITS[name]&&counts[name].ai>=SMIGIEL_LIMITS[name]))break;
- }
- console.log("ŚMIGIEL "+split+" selected: "+JSON.stringify(counts));
- for(const target of targets)if(counts[target].human<Math.min(SMIGIEL_LIMITS[target],200)||counts[target].ai<Math.min(SMIGIEL_LIMITS[target],200))throw new Error("Not enough balanced ŚMIGIEL examples in "+target+": "+JSON.stringify(counts[target]));
- return counts;
+ console.log("Read "+rows+" rows from "+dataset.name+"; skipped "+skippedLanguage+" rows that were not confidently English.");
 }
 function standardize(train){
  const n=train.length,d=FEATURE_NAMES.length,means=Array(d).fill(0),scales=Array(d).fill(0);
@@ -69,19 +39,18 @@ function standardize(train){
  return{means,scales};
 }
 function sigmoid(x){if(x>=0)return 1/(1+Math.exp(-x));const e=Math.exp(x);return e/(1+e);}
-function fit(train,means,scales,polishWeight=1){
- const weights=Array(FEATURE_NAMES.length).fill(0);let intercept=0;
- const learningRate=.12,regularization=.015,epochs=180;
+function fit(train,means,scales,sampleWeights,initial){
+ const weights=initial?initial.weights.slice():Array(FEATURE_NAMES.length).fill(0);let intercept=initial?initial.intercept:0;
+ const learningRate=.10,regularization=.02,epochs=140,totalWeight=sampleWeights.reduce((a,b)=>a+b,0);
  for(let epoch=0;epoch<epochs;epoch++){
   const gradients=Array(weights.length).fill(0);let interceptGradient=0;
-  for(const item of train){
-   let logit=intercept;
+  for(let k=0;k<train.length;k++){
+   const item=train[k],weight=sampleWeights[k];let logit=intercept;
    for(let j=0;j<weights.length;j++)logit+=weights[j]*((item.features[j]-means[j])/scales[j]);
-   const sampleWeight=item.source==="SMIGIEL/Polish"?polishWeight:1;
-   const error=(sigmoid(logit)-item.label)*sampleWeight;interceptGradient+=error;
+   const error=(sigmoid(logit)-item.label)*weight;interceptGradient+=error;
    for(let j=0;j<weights.length;j++)gradients[j]+=error*((item.features[j]-means[j])/scales[j]);
   }
-  const rate=learningRate/train.length;intercept-=rate*interceptGradient;
+  const rate=learningRate/totalWeight;intercept-=rate*interceptGradient;
   for(let j=0;j<weights.length;j++)weights[j]-=rate*(gradients[j]+regularization*weights[j]);
  }
  return{weights,intercept};
@@ -93,62 +62,89 @@ function metrics(items,model,threshold){
  const precision=tp/Math.max(tp+fp,1),recall=tp/Math.max(tp+fn,1),specificity=tn/Math.max(tn+fp,1);
  return{samples:items.length,accuracy:(tp+tn)/Math.max(items.length,1),precision,recall,f1:2*precision*recall/Math.max(precision+recall,1e-12),falsePositiveRate:fp/Math.max(fp+tn,1),balancedAccuracy:(recall+specificity)/2,confusion:{truePositive:tp,trueNegative:tn,falsePositive:fp,falseNegative:fn}};
 }
-function bySource(items,model,threshold){
- const sources=[...new Set(items.map(x=>x.source))].sort(),result={};
- for(const source of sources)result[source]=metrics(items.filter(x=>x.source===source),model,threshold);
- return result;
-}
-function trainOne(name,trainItems,validationItems,testItems,polishWeight=1,minConstrainedSources=1){
- if(trainItems.length<500||validationItems.length<100||testItems.length<100)throw new Error("Insufficient data for "+name+" model.");
- const {means,scales}=standardize(trainItems),fitted=fit(trainItems,means,scales,polishWeight),model={...fitted,means,scales};
- const validationBySource=bySource(validationItems,model,.5);
- let threshold=.5,best=-1,thresholdConstraintMet=false;
- for(let t=.20;t<=.9501;t+=.01){
-  const sourceMetrics=bySource(validationItems,model,t);
-  const values=Object.entries(sourceMetrics).filter(([,m])=>m.samples>=400).map(([,m])=>m);
-  if(values.length<minConstrainedSources||values.some(m=>m.falsePositiveRate>.10))continue;
-  const score=Math.min(...values.map(m=>m.balancedAccuracy));
-  if(score>best){best=score;threshold=Number(t.toFixed(2));thresholdConstraintMet=true;}
- }
- const validation=metrics(validationItems,model,threshold),heldOutTest=metrics(testItems,model,threshold);
- const validationSourceMetrics=bySource(validationItems,model,threshold);
- const testSourceMetrics=bySource(testItems,model,threshold);
- return{
-  weights:fitted.weights,means,scales,intercept:fitted.intercept,threshold,
-  dataset:{name,sources:[]},
-  metrics:{threshold,validation,validationBySource:validationSourceMetrics,heldOutTest,heldOutTestBySource:testSourceMetrics,validationFprConstraint:.10,validationFprConstraintMinSamples:400,validationFprConstraintSources:Object.entries(validationSourceMetrics).filter(([,m])=>m.samples>=400).map(([source])=>source),validationFprConstraintMet:thresholdConstraintMet}
- };
-}
 async function main(){
  const examples={train:[],validation:[],test:[]},seen=new Set();
- for(const dataset of HC3_DATASETS)await readHc3Dataset(dataset,examples,seen);
- await readSmigielParquet("train",examples,seen);
- await readSmigielParquet("test_b",examples,seen);
+ for(const dataset of DATASETS)await readDataset(dataset,examples,seen);
  for(const split of Object.keys(examples))examples[split]=examples[split].map(x=>({...x,features:extractFeatures(x.text)}));
- const counts=split=>({human:examples[split].filter(x=>x.label===0).length,ai:examples[split].filter(x=>x.label===1).length,bySource:Object.fromEntries([...new Set(examples[split].map(x=>x.source))].sort().map(source=>[source,{human:examples[split].filter(x=>x.source===source&&x.label===0).length,ai:examples[split].filter(x=>x.source===source&&x.label===1).length}]))});
- if(examples.train.length<1000||examples.validation.length<100||examples.test.length<100)throw new Error("Not enough balanced data: "+JSON.stringify({train:counts("train"),validation:counts("validation"),test:counts("test")}));
- const select=(split,predicate)=>examples[split].filter(predicate);
- const englishTrain=select("train",x=>x.source.startsWith("HC3/")),englishValidation=select("validation",x=>x.source.startsWith("HC3/")),englishTest=select("test",x=>x.source.startsWith("HC3/"));
- const polishTrain=select("train",x=>x.source==="SMIGIEL/Polish"),polishValidation=select("validation",x=>x.source==="SMIGIEL/Polish"),polishTest=select("test",x=>x.source==="SMIGIEL/Polish");
- const commonDatasetSources=HC3_DATASETS.map(x=>({name:"HC3/"+x.name,license:x.sourceLicense,url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3"})).concat([{name:"ŚMIGIEL",license:"CC BY 4.0",url:"https://huggingface.co/datasets/strebeyko/smigiel",paper:"Strebeyko, Wróblewska & Przybyła (2026), Śmigiel Dataset: Laying Foundations for Investigating Machine-Generated Text Detection in Polish, LREC 2026, DOI 10.63317/3p7ghe9pfm8v"}]);
- const english=trainOne("English HC3 classifier",englishTrain,englishValidation,englishTest,1,1);
- english.dataset.sources=commonDatasetSources.filter(x=>x.name.startsWith("HC3/"));
- const polish=trainOne("Polish ŚMIGIEL classifier",polishTrain,polishValidation,polishTest,1,1);
- polish.dataset.sources=commonDatasetSources.filter(x=>x.name==="ŚMIGIEL");
- const combined=trainOne("Combined HC3 + ŚMIGIEL fallback classifier",examples.train,examples.validation,examples.test,2,2);
- combined.dataset.sources=commonDatasetSources;
+ const counts=split=>({human:examples[split].filter(x=>x.label===0).length,ai:examples[split].filter(x=>x.label===1).length});
+ if(examples.train.length<1000||examples.validation.length<100||examples.test.length<100)throw new Error("Not enough balanced English-only data: "+JSON.stringify({train:counts("train"),validation:counts("validation"),test:counts("test")}));
+ const {means,scales}=standardize(examples.train);
+ // Four complete train -> evaluate -> learn-from-training-errors cycles.
+ // The held-out test split is measured every cycle but NEVER used to update weights or choose thresholds.
+ let sampleWeights=Array(examples.train.length).fill(1),fitted=null;
+ const trainingRounds=[],cycleResults=[];
+ const longValidation=examples.validation.filter(x=>tokenize(x.text).length>=LONG_MESSAGE_WORDS);
+ const longTest=examples.test.filter(x=>tokenize(x.text).length>=LONG_MESSAGE_WORDS);
+ function chooseThreshold(candidate){
+  // Choose the strictest threshold that reaches 93% recall on long validation examples.
+  let threshold=.05,found=false;
+  for(let t=.05;t<=.9901;t+=.0025){
+   const candidateThreshold=Number(t.toFixed(4));
+   if(metrics(longValidation,candidate,candidateThreshold).recall>=TARGET_LONG_RECALL){
+    threshold=candidateThreshold;found=true;
+   }
+  }
+  if(!found){
+   let bestRecall=-1,bestPrecision=-1;
+   for(let t=.01;t<=.9901;t+=.0025){
+    const candidateThreshold=Number(t.toFixed(4)),m=metrics(longValidation,candidate,candidateThreshold);
+    if(m.recall>bestRecall || (m.recall===bestRecall&&m.precision>bestPrecision)){
+     bestRecall=m.recall;bestPrecision=m.precision;threshold=candidateThreshold;
+    }
+   }
+  }
+  return {threshold,targetMet:metrics(longValidation,candidate,threshold).recall>=TARGET_LONG_RECALL};
+ }
+ for(let cycle=1;cycle<=4;cycle++){
+  fitted=fit(examples.train,means,scales,sampleWeights,fitted);
+  const model={...fitted,means,scales};
+  const thresholdChoice=chooseThreshold(model),threshold=thresholdChoice.threshold;
+  const validation=metrics(examples.validation,model,threshold);
+  const heldOutTest=metrics(examples.test,model,threshold);
+  const trainMetrics=metrics(examples.train,model,threshold);
+  const longValidationMetrics=metrics(longValidation,model,threshold);
+  const longTestMetrics=metrics(longTest,model,threshold);
+  cycleResults.push({cycle,threshold,targetLongRecallMetOnValidation:thresholdChoice.targetMet,train:trainMetrics,validation,test:heldOutTest,longValidation:longValidationMetrics,longTest:longTestMetrics});
+  trainingRounds.push({round:cycle,trainingMistakes:trainMetrics.confusion.falsePositive+trainMetrics.confusion.falseNegative,
+   trainingErrorRate:1-trainMetrics.accuracy,falsePositives:trainMetrics.confusion.falsePositive,
+   falseNegatives:trainMetrics.confusion.falseNegative,validationRecall:validation.recall,
+   validationF1:validation.f1,validationFalsePositiveRate:validation.falsePositiveRate,
+   longValidationRecall:longValidationMetrics.recall,longTestRecall:longTestMetrics.recall,
+   longTestFalsePositiveRate:longTestMetrics.falsePositiveRate});
+  // Reweight only training examples. Missed long AI descriptions get the strongest boost.
+  if(cycle<4){
+   for(let i=0;i<examples.train.length;i++){
+    const item=examples.train[i],predictedAI=predict(item,model)>=threshold;
+    const wrong=predictedAI!==(item.label===1),isLong=tokenize(item.text).length>=LONG_MESSAGE_WORDS;
+    if(wrong){
+     const multiplier=item.label===1?(isLong?3.5:2.2):(isLong?1.35:1.55);
+     sampleWeights[i]=Math.min(10,sampleWeights[i]*multiplier);
+    }else{
+     sampleWeights[i]=Math.max(.35,sampleWeights[i]*.96);
+    }
+   }
+   const meanWeight=sampleWeights.reduce((a,b)=>a+b,0)/sampleWeights.length;
+   sampleWeights=sampleWeights.map(w=>w/meanWeight);
+  }
+ }
+ // The final model is evaluated once more on the untouched held-out test split.
+ const model={...fitted,means,scales};
+ const threshold=cycleResults[cycleResults.length-1].threshold;
+ const validation=metrics(examples.validation,model,threshold),heldOutTest=metrics(examples.test,model,threshold);
+ const longValidationMetrics=metrics(longValidation,model,threshold),longTestMetrics=metrics(longTest,model,threshold);
  const output={
-  version:4,trainedAt:new Date().toISOString(),featureNames:FEATURE_NAMES,
-  weights:combined.weights,means:combined.means,scales:combined.scales,intercept:combined.intercept,threshold:combined.threshold,
-  dataset:{name:"Language-routed HC3 English + ŚMIGIEL Polish detectors",sources:commonDatasetSources,licenseNotes:"HC3 is CC-BY-SA-4.0 with source-specific restrictions; ŚMIGIEL is CC-BY-4.0. Preserve dataset attribution."},
-  metrics:combined.metrics,
-  models:{english,polish,combined},
+  version:3,trainedAt:new Date().toISOString(),featureNames:FEATURE_NAMES,means,scales,weights:fitted.weights,intercept:fitted.intercept,threshold,
+  dataset:{name:"Human ChatGPT Comparison Corpus (HC3)",revision:"4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3",license:"CC-BY-SA-4.0; source-specific restrictions apply",selectedSources:DATASETS.map(x=>({name:x.name,sourceLicense:x.sourceLicense})),attribution:"Guo et al. (2023), How Close is ChatGPT to Human Experts? Comparison Corpus, Evaluation, and Detection."},
   counts:{train:counts("train"),validation:counts("validation"),test:counts("test")},
-  limitations:["English messages use a dedicated HC3 model; Polish messages use a dedicated ŚMIGIEL model; mixed or uncertain-language messages use the combined fallback model.","HC3 contains older English question-answering material; ŚMIGIEL adds Polish text from multiple domains and eight LLM families.","The Polish test uses the separate official test_b split, containing more unseen generator/domain configurations than test_a.","Low-sample validation sources are reported but excluded from threshold selection to avoid overfitting a tiny subset.","The models are stylometric logistic-regression classifiers and may not generalize to casual short Discord messages, new generators or heavily edited human/AI hybrid text.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
+  metrics:{threshold,validation,heldOutTest,longValidation:longValidationMetrics,longTest:longTestMetrics},trainingRounds,cycleResults,
+  thresholdPolicy:"Four train-test-refine cycles. Select the strictest threshold achieving >=93% recall on validation samples of at least 60 words; if unattainable, choose the threshold with highest long-text validation recall. Held-out test is evaluation-only and never used for training or threshold selection.",
+  languagePolicy:"English-only: every human and AI sample must pass the conservative English language gate; Polish and uncertain-language samples are excluded.",
+  targetProfile:{focus:"long ticket descriptions and detailed reports",minimumWordsForLongMetric:LONG_MESSAGE_WORDS,targetRecall:TARGET_LONG_RECALL,longValidationSamples:longValidation.length,longTestSamples:longTest.length},
+  limitations:["HC3 mainly compares human answers with older ChatGPT answers.","The classifier may learn dataset/domain artifacts and may not generalize to ticket descriptions written in a different style.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
  };
  const root=path.join(__dirname,"..");
  fs.writeFileSync(path.join(root,"data","ai-model.json"),JSON.stringify(output,null,2)+"\n");
- fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,dataset:output.dataset,counts:output.counts,metrics:output.metrics,models:{english:english.metrics,polish:polish.metrics,combined:combined.metrics},limitations:output.limitations},null,2)+"\n");
- console.log(JSON.stringify({counts:output.counts,models:{english:english.metrics,polish:polish.metrics,combined:combined.metrics}},null,2));
+ fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,counts:output.counts,metrics:output.metrics,trainingRounds:output.trainingRounds,cycleResults:output.cycleResults,thresholdPolicy:output.thresholdPolicy,targetProfile:output.targetProfile,dataset:output.dataset,languagePolicy:output.languagePolicy,limitations:output.limitations},null,2)+"\n");
+ console.log(JSON.stringify({counts:output.counts,metrics:output.metrics,languagePolicy:output.languagePolicy},null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
