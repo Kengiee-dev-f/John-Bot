@@ -12,8 +12,29 @@ const ICONS = {
 
 
 
+function decodePngPayload(base64) {
+  const input = Buffer.from(base64, "base64");
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  if (input.length < 20 || !input.subarray(0, 8).equals(signature)) {
+    throw new Error("Invalid PNG signature");
+  }
+
+  // Some embedded assets contain harmless trailing bytes after IEND.
+  // PNG.sync.read is strict about those bytes, so pass only the complete PNG.
+  let offset = 8;
+  while (offset + 12 <= input.length) {
+    const length = input.readUInt32BE(offset);
+    const chunkEnd = offset + 12 + length;
+    if (chunkEnd > input.length) throw new Error("Truncated PNG chunk");
+    const type = input.toString("ascii", offset + 4, offset + 8);
+    if (type === "IEND") return PNG.sync.read(input.subarray(0, chunkEnd));
+    offset = chunkEnd;
+  }
+  throw new Error("PNG is missing its IEND chunk");
+}
+
 function outlinedPng(base64, radius = 2) {
-  const source = PNG.sync.read(Buffer.from(base64, "base64"));
+  const source = decodePngPayload(base64);
   const { width, height, data } = source;
   const output = new PNG({ width, height });
   const mask = new Uint8Array(width * height);
@@ -85,4 +106,4 @@ function icon(name) {
   return id ? `<:${name}_outlined:${id}>` : "";
 }
 
-module.exports = { registerAppEmojis, icon, outlinedPng };
+module.exports = { registerAppEmojis, icon, outlinedPng, decodePngPayload };
