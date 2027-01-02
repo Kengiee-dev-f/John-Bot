@@ -2,7 +2,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const readline=require("node:readline");
 const {Readable}=require("node:stream");
-const {extractFeatures,FEATURE_NAMES,tokenize}=require("../src/ai-features");
+const {extractFeatures,FEATURE_NAMES,tokenize,detectLanguage}=require("../src/ai-features");
 const DATASETS=[
  {name:"wiki_csai",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3/resolve/main/wiki_csai.jsonl",sourceLicense:"Wikipedia-derived; CC BY-SA applies"},
  {name:"reddit_eli5",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3/resolve/main/reddit_eli5.jsonl",sourceLicense:"ELI5-derived; BSD source terms apply"}
@@ -15,18 +15,20 @@ async function readDataset(dataset,examples,seen){
  const response=await fetch(dataset.url,{headers:{"User-Agent":"John-Bot-AI-Detector/2.0"}});
  if(!response.ok||!response.body)throw new Error("Download failed for "+dataset.name+": HTTP "+response.status);
  const lines=readline.createInterface({input:Readable.fromWeb(response.body),crlfDelay:Infinity});
- let rows=0;
+ let rows=0,skippedLanguage=0;
  for await(const line of lines){
   if(!line.trim())continue;rows++;let row;try{row=JSON.parse(line);}catch{continue;}
   const human=chooseAnswer(row.human_answers),ai=chooseAnswer(row.chatgpt_answers);
   if(!human||!ai)continue;
+  // Training is strictly English-only. Never add Polish or uncertain-language samples.
+  if(detectLanguage(human).language!=="English"||detectLanguage(ai).language!=="English"){skippedLanguage++;continue;}
   const question=String(row.question||row.id||rows),hk=hash(human),ak=hash(ai);
   if(hk===ak||seen.has(hk)||seen.has(ak))continue;seen.add(hk);seen.add(ak);
   const bucket=hash(question)%10,split=bucket===0?"test":bucket===1?"validation":"train";
   examples[split].push({text:human,label:0,source:dataset.name},{text:ai,label:1,source:dataset.name});
   if(examples.train.length/2>=MAX_PAIRS&&examples.validation.length/2>=2500&&examples.test.length/2>=2500)break;
  }
- console.log("Read "+rows+" rows from "+dataset.name+".");
+ console.log("Read "+rows+" rows from "+dataset.name+"; skipped "+skippedLanguage+" rows that were not confidently English.");
 }
 function standardize(train){
  const n=train.length,d=FEATURE_NAMES.length,means=Array(d).fill(0),scales=Array(d).fill(0);
@@ -65,7 +67,7 @@ async function main(){
  for(const dataset of DATASETS)await readDataset(dataset,examples,seen);
  for(const split of Object.keys(examples))examples[split]=examples[split].map(x=>({...x,features:extractFeatures(x.text)}));
  const counts=split=>({human:examples[split].filter(x=>x.label===0).length,ai:examples[split].filter(x=>x.label===1).length});
- if(examples.train.length<1000||examples.validation.length<100||examples.test.length<100)throw new Error("Not enough balanced data: "+JSON.stringify({train:counts("train"),validation:counts("validation"),test:counts("test")}));
+ if(examples.train.length<1000||examples.validation.length<100||examples.test.length<100)throw new Error("Not enough balanced English-only data: "+JSON.stringify({train:counts("train"),validation:counts("validation"),test:counts("test")}));
  const {means,scales}=standardize(examples.train),fitted=fit(examples.train,means,scales),model={...fitted,means,scales};
  let threshold=.5,best=-1;
  for(let t=.25;t<=.8001;t+=.01){const m=metrics(examples.validation,model,t);if(m.falsePositiveRate<=.20&&m.balancedAccuracy>best){best=m.balancedAccuracy;threshold=Number(t.toFixed(2));}}
@@ -75,11 +77,12 @@ async function main(){
   dataset:{name:"Human ChatGPT Comparison Corpus (HC3)",revision:"4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3",license:"CC-BY-SA-4.0; source-specific restrictions apply",selectedSources:DATASETS.map(x=>({name:x.name,sourceLicense:x.sourceLicense})),attribution:"Guo et al. (2023), How Close is ChatGPT to Human Experts? Comparison Corpus, Evaluation, and Detection."},
   counts:{train:counts("train"),validation:counts("validation"),test:counts("test")},
   metrics:{threshold,validation,heldOutTest},
-  limitations:["HC3 mainly compares human answers with older ChatGPT answers.","The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages, Polish writing or newer models.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
+  languagePolicy:"English-only: every human and AI sample must pass the conservative English language gate; Polish and uncertain-language samples are excluded.",
+  limitations:["HC3 mainly compares human answers with older ChatGPT answers.","The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages or newer models.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
  };
  const root=path.join(__dirname,"..");
  fs.writeFileSync(path.join(root,"data","ai-model.json"),JSON.stringify(output,null,2)+"\n");
- fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,counts:output.counts,metrics:output.metrics,dataset:output.dataset,limitations:output.limitations},null,2)+"\n");
- console.log(JSON.stringify({counts:output.counts,metrics:output.metrics},null,2));
+ fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,counts:output.counts,metrics:output.metrics,dataset:output.dataset,languagePolicy:output.languagePolicy,limitations:output.limitations},null,2)+"\n");
+ console.log(JSON.stringify({counts:output.counts,metrics:output.metrics,languagePolicy:output.languagePolicy},null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
