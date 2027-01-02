@@ -74,6 +74,62 @@ function outlinedPng(base64, radius = 2) {
   return PNG.sync.write(output);
 }
 
+
+function createPaperclipPng() {
+  const size = 128;
+  const png = new PNG({ width: size, height: size });
+  const points = [];
+  const addLine = (a, b, steps = 12) => {
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      points.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  };
+  const addCurve = (p0, p1, p2, p3, steps = 18) => {
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, u = 1 - t;
+      points.push([
+        u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0],
+        u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]
+      ]);
+    }
+  };
+  addCurve([80, 24], [67, 11], [49, 12], [37, 25]);
+  addLine([37, 25], [21, 41]);
+  addCurve([21, 41], [9, 53], [9, 72], [22, 85]);
+  addLine([22, 85], [47, 110]);
+  addCurve([47, 110], [59, 122], [78, 122], [90, 110]);
+  addCurve([90, 110], [102, 98], [102, 80], [90, 68]);
+  addLine([90, 68], [58, 36]);
+  addCurve([58, 36], [52, 30], [44, 30], [38, 36]);
+  addCurve([38, 36], [32, 42], [32, 50], [38, 56]);
+  addLine([38, 56], [66, 84]);
+
+  const radius = 4;
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    const minX = Math.max(0, Math.floor(Math.min(x0, x1) - radius - 1));
+    const maxX = Math.min(size - 1, Math.ceil(Math.max(x0, x1) + radius + 1));
+    const minY = Math.max(0, Math.floor(Math.min(y0, y1) - radius - 1));
+    const maxY = Math.min(size - 1, Math.ceil(Math.max(y0, y1) + radius + 1));
+    const dx = x1 - x0, dy = y1 - y0, length2 = dx*dx + dy*dy || 1;
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const t = Math.max(0, Math.min(1, ((x-x0)*dx + (y-y0)*dy) / length2));
+        const distance = Math.hypot(x - (x0 + t*dx), y - (y0 + t*dy));
+        if (distance <= radius) {
+          const offset = (y * size + x) * 4;
+          png.data[offset] = 255;
+          png.data[offset + 1] = 255;
+          png.data[offset + 2] = 255;
+          png.data[offset + 3] = 255;
+        }
+      }
+    }
+  }
+  return PNG.sync.write(png);
+}
+
 const emojiIds = new Map();
 
 async function registerAppEmojis(client) {
@@ -85,7 +141,7 @@ async function registerAppEmojis(client) {
     let emoji = existing.find(item => item.name === outlinedName);
     if (!emoji) {
       emoji = await client.application.emojis.create({
-        attachment: outlinedPng(image),
+        attachment: outlinedPng(name === "jb_paperclip" ? createPaperclipPng().toString("base64") : image),
         name: outlinedName
       });
     }
@@ -99,4 +155,4 @@ function icon(name) {
   return id ? `<:${name}_outlined:${id}>` : "";
 }
 
-module.exports = { registerAppEmojis, icon, outlinedPng, decodePngPayload };
+module.exports = { registerAppEmojis, icon, outlinedPng, decodePngPayload, createPaperclipPng };
