@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 26
       - name: Install training dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
       - name: Train from public English HC3 and Polish ŚMIGIEL corpora
         run: node scripts/train-ai-model.js
       - name: Commit trained model and evaluation
