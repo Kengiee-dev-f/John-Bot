@@ -1,0 +1,195 @@
+{
+  "version": 2,
+  "trainedAt": "2027-01-02T07:52:40.503Z",
+  "featureNames": [
+    "mean_sentence_length",
+    "sentence_length_variation",
+    "paragraph_length_variation",
+    "mean_paragraph_length",
+    "type_token_ratio",
+    "hapax_ratio",
+    "mean_word_length",
+    "stopword_ratio",
+    "first_person_density",
+    "second_person_density",
+    "third_person_density",
+    "contraction_density",
+    "transition_marker_density",
+    "hedging_marker_density",
+    "framing_marker_density",
+    "conclusion_marker_density",
+    "contrast_marker_density",
+    "example_marker_density",
+    "semicolon_density",
+    "colon_density",
+    "dash_density",
+    "parenthesis_density",
+    "comma_density",
+    "question_exclamation_density",
+    "repeated_ngram_density",
+    "sentence_transition_starts",
+    "passive_voice_density",
+    "number_density"
+  ],
+  "means": [
+    0.5110395072146687,
+    0.39687714913730365,
+    0.04282270342700241,
+    0.7845425237687943,
+    0.5897810073896991,
+    0.4143017960331521,
+    0.45395907164056765,
+    0.44035009740858855,
+    0.8500006214967062,
+    1.7504130011146863,
+    3.4730743584211856,
+    0.7779361848887566,
+    0.20851099146346674,
+    0.9577452284843079,
+    0.05578871805333234,
+    0.062403059505132044,
+    0.20312813807399582,
+    0.29229492621277386,
+    0.04606503333690776,
+    0.23579962898130416,
+    0.012451685587541884,
+    1.136751998023679,
+    4.795480113276276,
+    0.19157778396330263,
+    0.15105376463826847,
+    0.0337038047657785,
+    4.4384356920006,
+    0.7023716281176102
+  ],
+  "scales": [
+    0.14104763253421618,
+    0.1854713677333652,
+    0.12490582315960198,
+    0.2593316820198736,
+    0.12732480794879386,
+    0.1456819943883005,
+    0.04189876328060154,
+    0.050857671230559426,
+    1.751316286585665,
+    2.640709815687683,
+    2.3559777252359884,
+    1.10349644345005,
+    0.4156250715478228,
+    1.1819740288558214,
+    0.21894453153738622,
+    0.20300768523037221,
+    0.43435099685625617,
+    0.5082714762699249,
+    0.26721740085862355,
+    0.6732689813042908,
+    0.1533608007381113,
+    2.444731307065804,
+    2.4515665728560787,
+    0.6111816869986556,
+    0.12676309228654814,
+    0.07394059856368111,
+    2.1755829083998703,
+    2.3733397608611413
+  ],
+  "weights": [
+    0.11371697320015971,
+    -0.7339015515835093,
+    0.5960019327519791,
+    0.02298616096302915,
+    -0.5543599836736037,
+    -0.6069157719000824,
+    0.4052310171540828,
+    0.30547372510193166,
+    -0.249848276223591,
+    -0.2219468411657724,
+    -0.07474502532508202,
+    0.41937378213195237,
+    -0.017500282497021062,
+    0.19308868200356274,
+    0.18263312385325828,
+    0.21358849383431183,
+    0.10615668783847754,
+    0.5077365302045124,
+    -0.3913109558783377,
+    -0.162030406517147,
+    -0.1461068112225553,
+    -0.8123691662839037,
+    -0.00621976275807678,
+    0.2352709257397408,
+    0.8508166125532928,
+    0.4305027433503159,
+    0.18727609812646637,
+    -0.2617981098765626
+  ],
+  "intercept": -0.046615922083301044,
+  "threshold": 0.53,
+  "dataset": {
+    "name": "Human ChatGPT Comparison Corpus (HC3)",
+    "revision": "4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",
+    "url": "https://huggingface.co/datasets/Hello-SimpleAI/HC3",
+    "license": "CC-BY-SA-4.0; source-specific restrictions apply",
+    "selectedSources": [
+      {
+        "name": "wiki_csai",
+        "sourceLicense": "Wikipedia-derived; CC BY-SA applies"
+      },
+      {
+        "name": "reddit_eli5",
+        "sourceLicense": "ELI5-derived; BSD source terms apply"
+      }
+    ],
+    "attribution": "Guo et al. (2023), How Close is ChatGPT to Human Experts? Comparison Corpus, Evaluation, and Detection."
+  },
+  "counts": {
+    "train": {
+      "human": 12389,
+      "ai": 12389
+    },
+    "validation": {
+      "human": 1547,
+      "ai": 1547
+    },
+    "test": {
+      "human": 1582,
+      "ai": 1582
+    }
+  },
+  "metrics": {
+    "threshold": 0.53,
+    "validation": {
+      "samples": 3094,
+      "accuracy": 0.9182288299935358,
+      "precision": 0.9256578947368421,
+      "recall": 0.9095022624434389,
+      "f1": 0.917508966416694,
+      "falsePositiveRate": 0.07304460245636717,
+      "balancedAccuracy": 0.9182288299935359,
+      "confusion": {
+        "truePositive": 1407,
+        "trueNegative": 1434,
+        "falsePositive": 113,
+        "falseNegative": 140
+      }
+    },
+    "heldOutTest": {
+      "samples": 3164,
+      "accuracy": 0.9184576485461441,
+      "precision": 0.9189873417721519,
+      "recall": 0.9178255372945638,
+      "f1": 0.9184060721062619,
+      "falsePositiveRate": 0.08091024020227561,
+      "balancedAccuracy": 0.9184576485461442,
+      "confusion": {
+        "truePositive": 1452,
+        "trueNegative": 1454,
+        "falsePositive": 128,
+        "falseNegative": 130
+      }
+    }
+  },
+  "limitations": [
+    "HC3 mainly compares human answers with older ChatGPT answers.",
+    "The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages, Polish writing or newer models.",
+    "Scores are not calibrated probabilities and must never be treated as proof of authorship."
+  ]
+}
