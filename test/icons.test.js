@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { registerAppEmojis, icon } = require("../src/icons");
+const { registerAppEmojis, icon, outlinedPng } = require("../src/icons");
+const { PNG } = require("pngjs");
 
 test("registers the white application icon set and reuses existing emojis", async () => {
   const created = [];
@@ -25,4 +26,24 @@ test("registers the white application icon set and reuses existing emojis", asyn
   assert.equal(icon("missing_icon"), "");
   await registerAppEmojis(client);
   assert.equal(created.length, 6);
+});
+
+
+test("adds a visible black outline while preserving the white icon", () => {
+  const source = new PNG({ width: 9, height: 9 });
+  // A small opaque white square on a transparent background.
+  for (let y = 3; y <= 5; y++) {
+    for (let x = 3; x <= 5; x++) {
+      const i = (y * source.width + x) * 4;
+      source.data[i] = 255;
+      source.data[i + 1] = 255;
+      source.data[i + 2] = 255;
+      source.data[i + 3] = 255;
+    }
+  }
+  const result = PNG.sync.read(outlinedPng(PNG.sync.write(source).toString("base64")));
+  const black = (2 * result.width + 4) * 4;
+  const white = (4 * result.width + 4) * 4;
+  assert.deepEqual([...result.data.subarray(black, black + 4)], [0, 0, 0, 255]);
+  assert.deepEqual([...result.data.subarray(white, white + 4)], [255, 255, 255, 255]);
 });
