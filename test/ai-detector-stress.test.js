@@ -41,10 +41,12 @@ test("trained model is present and compatible with the feature vector", () => {
 test("model metadata exposes held-out evaluation metrics", () => {
   const result = analyzeText(longText(BASE, 4));
   assert.equal(result.modelTrained, true);
-  assert.equal(result.modelDataset, "Human ChatGPT Comparison Corpus (HC3)");
-  assert.equal(result.modelMetrics.heldOutTest.samples, 3164);
+  assert.equal(result.modelDataset, "HC3 + ŚMIGIEL Polish Human/Machine Text Corpus");
+  assert.ok(result.modelMetrics.heldOutTest.samples >= 3164);
   assert.ok(result.modelMetrics.heldOutTest.accuracy > 0.8);
   assert.ok(result.modelMetrics.heldOutTest.falsePositiveRate >= 0);
+  assert.ok(result.modelMetrics.heldOutTestBySource["SMIGIEL/Polish"]);
+  assert.ok(Object.keys(result.modelMetrics.heldOutTestBySource).some(key => key.startsWith("HC3/")));
   assert.match(result.note, /not proof/i);
 });
 
