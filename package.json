@@ -21,7 +21,8 @@
     "better-sqlite3": "12.11.1",
     "dotenv": "^16.4.7",
     "hyparquet": "^1.35.4",
-    "hyparquet-compressors": "^1.1.6"
+    "hyparquet-compressors": "^1.1.6",
+    "pngjs": "^7.0.0"
   },
   "allowScripts": {
     "better-sqlite3@12.11.1": true
