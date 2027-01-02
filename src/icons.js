@@ -1,4 +1,5 @@
 const { Buffer } = require("node:buffer");
+const { PNG } = require("pngjs");
 
 const ICONS = {
   jb_shield_check: "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAADLUlEQVR42u2dwW7jMAxETSP//8vuqUAQBGlcmyKH8+ay2B7aiPNIKxIlbxtCCCGEEEIIIYQQQtN1HMfx/K+jHs7Gv/tZRIRTLMLZ9D+DYwBDYLw3CIHp3jAExnuDEJjuDUM4G/9snOtcIRyz/ZNRK/4GAIjM5B2qQjhnu+JnGQ9A96ybVhWCbPeuCkG2e48jyHbvsQVZ4j3eICO8q0Lb2fLEHbgrMZECoONAJ4CQEZsWALh14XSKVWlLmLPxrzGo2tV8YHovEFbDsBN6bwEAACAAWPicdz6EcfVbQcb8iQpABUAAgAAAAQACAAQACAAQACAAuCZWA89r9SogFWChgTwCTMxXgwAAEjJfCQIASCr7KhAAQOIzXwECAEie8HWHAACSZ/vdm2ABwNh8ADA3HwDMzU8HYMpy8ArzK5aBqQDGmQ8AmA8A7uYDgLn5AJA4yQWARlma8XunHHPflc2/GwI38yUByNp7dzRfDoCsvXdX85cAcNdqYNbeewfzq1YBZSpA1t473ckiAJzJggxYJl9sJTMHuBMCzG8EQJYZd0wYV5hf/RiS+xp4BQIy/804u2T72YCfNbOj+ZWz/6UAfBP8qrd6VWZ+VlzaPQK+GUSHt3u7mS85B8gKkusdxnsno6ru0V9tfpfsb1kBVkPQ0fyxXwOzg33293ct+ys/195xcCteOVNhfqfSP2YS+J8g8tKKYgCyq8Cnv1Flfsfs37bCV8c6NWF0HmvZI4Ay3CMe+5Ts4fMLAkAVqI/DrjB41SrQdeI3/msgEgNgYhVQyH65CqACARdFMiGUGe+uFpTu2aVS+pkEop4AKFcBteynAqCeAChWAcXs37ZteyjT+xv0ysCq71W0fQRkHAitNL9t+5lSpncK8pR+hlHHw1dVgknNLHKrb5XBn9jFNPZ0MDeIDV4HWA3B5P5F2YWgVRBMb14dsQNXefxcfRdzzBbsnZnq1LI+Zi/grkcCdwUbQ8BdwcYQuF4XO7oN6861gKkta6P7Abg+xhyAO8zjplBjCBw6le3O5jks7lABLpjrdj7Bsin01eTf/3NaGSGEEEIIIYQQQgghhBBCCI3SDymNZOq06biLAAAAAElFTkSuQmCC",
@@ -9,6 +10,55 @@ const ICONS = {
   jb_file_text: "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAABgUlEQVR42u3dYa6CMBCFUSDuf8v1v4mJxAIzvees4Pn4nJZQddsAAAAAgPXtVf6QMcZo98/b9717AIf3wH/RdgxXAKZXjSWg+7tnhSXBBAgPWgDhEQggPIKye4CK6+nZC9thT2AChE8CAYRHIIDwCAQQHoEAZu2mf9jwVYxAAOERCCA8AgGERyCA8AgEEB6BAMIjEEB4BAIIj+Dl0swx6+KNMcadTxFNgHACWHiaCAAB3L2RE4AIBCCCPtwGPhiBZwFYAhAAAkAACAABIAAEgAAQAAJAAAgAASAArtD+QEi1z9t3Oy1kAlgCEAACQAC4C+hnxU/rmAAIAAEgAASAABAAAkAACAABMJETQZM5EYQlAAEgAASAuwC7bhMAASAABIAAEAACQAAIAAEgAB7lRNBJfjYOSwACQAAIAHcBT3MiyARAAAgAASAABIAAEAACQAAIAAEgAL4o+zSw2rd/mQAIAAGwmMdP01jrPy7IzSecjrQX7OIXXAJEAAAAAABwpTdlzYDX6BP7rwAAAABJRU5ErkJggg=="
 };
 
+
+
+function outlinedPng(base64, radius = 2) {
+  const source = PNG.sync.read(Buffer.from(base64, "base64"));
+  const { width, height, data } = source;
+  const output = new PNG({ width, height });
+  const mask = new Uint8Array(width * height);
+
+  for (let i = 0; i < width * height; i++) {
+    mask[i] = data[i * 4 + 3] > 0 ? 1 : 0;
+  }
+
+  // Draw a black silhouette halo behind the original artwork.
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const index = (y * width + x) * 4;
+      const sourceAlpha = data[index + 3];
+      if (sourceAlpha) {
+        output.data[index] = data[index];
+        output.data[index + 1] = data[index + 1];
+        output.data[index + 2] = data[index + 2];
+        output.data[index + 3] = sourceAlpha;
+        continue;
+      }
+
+      let nearArtwork = false;
+      for (let dy = -radius; dy <= radius && !nearArtwork; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (dx * dx + dy * dy > radius * radius) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && nx < width && ny >= 0 && ny < height && mask[ny * width + nx]) {
+            nearArtwork = true;
+            break;
+          }
+        }
+      }
+
+      if (nearArtwork) {
+        output.data[index] = 0;
+        output.data[index + 1] = 0;
+        output.data[index + 2] = 0;
+        output.data[index + 3] = 255;
+      }
+    }
+  }
+
+  return PNG.sync.write(output);
+}
 
 const emojiIds = new Map();
 
@@ -21,7 +71,7 @@ async function registerAppEmojis(client) {
     let emoji = existing.find(item => item.name === outlinedName);
     if (!emoji) {
       emoji = await client.application.emojis.create({
-        attachment: Buffer.from(image, "base64"),
+        attachment: outlinedPng(image),
         name: outlinedName
       });
     }
@@ -35,4 +85,4 @@ function icon(name) {
   return id ? `<:${name}_outlined:${id}>` : "";
 }
 
-module.exports = { registerAppEmojis, icon };
+module.exports = { registerAppEmojis, icon, outlinedPng };
