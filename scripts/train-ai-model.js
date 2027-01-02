@@ -32,55 +32,31 @@ async function readHc3Dataset(dataset,examples,seen){
  }
  console.log("Read "+rows+" rows from HC3 "+dataset.name+".");
 }
-const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function getSmigielConfig(){
- const response=await fetch("https://datasets-server.huggingface.co/splits?dataset="+encodeURIComponent(SMIGIEL_DATASET));
- if(!response.ok)throw new Error("Could not inspect ŚMIGIEL splits: HTTP "+response.status);
- const data=await response.json();
- const config=(data.splits||[]).find(x=>x.split==="train")?.config;
- if(!config)throw new Error("No train split found in ŚMIGIEL dataset-server response.");
- const names=new Set((data.splits||[]).filter(x=>x.config===config).map(x=>x.split));
- for(const required of ["train","test_b"])if(!names.has(required))throw new Error("ŚMIGIEL is missing official "+required+" split. Available: "+[...names].join(", "));
- return config;
-}
-async function readSmigielSplit(rawSplit,config,examples,seen){
- const targets=rawSplit==="train"?["train","validation"]:["test"];
+async function readSmigielParquet(split,examples,seen){
+ const {asyncBufferFromUrl,parquetReadObjects}=await import("hyparquet");
+ const {compressors}=await import("hyparquet-compressors");
+ const fileName=split==="train"?"train-00000-of-00001.parquet":"test_b-00000-of-00001.parquet";
+ const url="https://huggingface.co/datasets/"+SMIGIEL_DATASET+"/resolve/main/data/"+fileName;
+ console.log("Reading ŚMIGIEL "+split+" Parquet data...");
+ const file=await asyncBufferFromUrl({url});
+ const rows=await parquetReadObjects({file,columns:["text","key","model"],compressors});
+ console.log("ŚMIGIEL "+split+" source rows: "+rows.length);
+ const targets=split==="train"?["train","validation"]:["test"];
  const counts=Object.fromEntries(targets.map(name=>[name,{human:0,ai:0}]));
- let offset=0,requests=0;
- const complete=()=>targets.every(name=>counts[name].human>=SMIGIEL_LIMITS[name]&&counts[name].ai>=SMIGIEL_LIMITS[name]);
- console.log("Reading ŚMIGIEL Polish "+rawSplit+" split with rate-limited pagination...");
- while(!complete()&&offset<100000){
-  if(requests>0)await delay(2100);
-  const url="https://datasets-server.huggingface.co/rows?dataset="+encodeURIComponent(SMIGIEL_DATASET)+"&config="+encodeURIComponent(config)+"&split="+encodeURIComponent(rawSplit)+"&offset="+offset+"&length=100";
-  let response;
-  for(let attempt=0;attempt<5;attempt++){
-   response=await fetch(url);
-   if(response.status!==429)break;
-   const retryAfter=Number(response.headers.get("retry-after"));
-   const wait=retryAfter>0?retryAfter*1000:60000;
-   console.warn("ŚMIGIEL API rate limit at offset "+offset+"; retrying in "+wait+"ms.");
-   await delay(wait);
-  }
-  if(!response||!response.ok)throw new Error("ŚMIGIEL "+rawSplit+" rows request failed at offset "+offset+": HTTP "+(response&&response.status));
-  const data=await response.json(),rows=data.rows||[];
-  if(!rows.length)break;
-  requests++;
-  for(const entry of rows){
-   const row=entry.row||{},text=typeof row.text==="string"?row.text.trim():"";
-   const label=Number.isInteger(row.key)?row.key:(row.model==="human"?0:1);
-   if((label!==0&&label!==1)||text.length<MIN_CHARS||tokenize(text).length<MIN_WORDS)continue;
-   const id=hash(text);
-   if(seen.has(id))continue;
-   const target=rawSplit==="train"?(id%10===0?"validation":"train"):"test";
-   if(label===0&&counts[target].human>=SMIGIEL_LIMITS[target])continue;
-   if(label===1&&counts[target].ai>=SMIGIEL_LIMITS[target])continue;
-   seen.add(id);counts[target][label===0?"human":"ai"]++;
-   examples[target].push({text,label,source:"SMIGIEL/Polish"});
-  }
-  offset+=rows.length;
-  if(rows.length<100)break;
+ for(const row of rows){
+  const text=typeof row.text==="string"?row.text.trim():"";
+  const label=Number.isInteger(row.key)?row.key:(row.model==="human"?0:1);
+  if((label!==0&&label!==1)||text.length<MIN_CHARS||tokenize(text).length<MIN_WORDS)continue;
+  const id=hash(text);
+  if(seen.has(id))continue;
+  const target=split==="train"?(id%10===0?"validation":"train"):"test";
+  if(label===0&&counts[target].human>=SMIGIEL_LIMITS[target])continue;
+  if(label===1&&counts[target].ai>=SMIGIEL_LIMITS[target])continue;
+  seen.add(id);counts[target][label===0?"human":"ai"]++;
+  examples[target].push({text,label,source:"SMIGIEL/Polish"});
+  if(targets.every(name=>counts[name].human>=SMIGIEL_LIMITS[name]&&counts[name].ai>=SMIGIEL_LIMITS[name]))break;
  }
- console.log("ŚMIGIEL "+rawSplit+": "+JSON.stringify(counts)+" from "+requests+" pages.");
+ console.log("ŚMIGIEL "+split+" selected: "+JSON.stringify(counts));
  for(const target of targets)if(counts[target].human<Math.min(SMIGIEL_LIMITS[target],200)||counts[target].ai<Math.min(SMIGIEL_LIMITS[target],200))throw new Error("Not enough balanced ŚMIGIEL examples in "+target+": "+JSON.stringify(counts[target]));
  return counts;
 }
@@ -124,9 +100,8 @@ function bySource(items,model,threshold){
 async function main(){
  const examples={train:[],validation:[],test:[]},seen=new Set();
  for(const dataset of HC3_DATASETS)await readHc3Dataset(dataset,examples,seen);
- const smigielConfig=await getSmigielConfig();
- await readSmigielSplit("train",smigielConfig,examples,seen);
- await readSmigielSplit("test_b",smigielConfig,examples,seen);
+ await readSmigielParquet("train",examples,seen);
+ await readSmigielParquet("test_b",examples,seen);
  for(const split of Object.keys(examples))examples[split]=examples[split].map(x=>({...x,features:extractFeatures(x.text)}));
  const counts=split=>({human:examples[split].filter(x=>x.label===0).length,ai:examples[split].filter(x=>x.label===1).length,bySource:Object.fromEntries([...new Set(examples[split].map(x=>x.source))].sort().map(source=>[source,{human:examples[split].filter(x=>x.source===source&&x.label===0).length,ai:examples[split].filter(x=>x.source===source&&x.label===1).length}]))});
  if(examples.train.length<1000||examples.validation.length<100||examples.test.length<100)throw new Error("Not enough balanced data: "+JSON.stringify({train:counts("train"),validation:counts("validation"),test:counts("test")}));
