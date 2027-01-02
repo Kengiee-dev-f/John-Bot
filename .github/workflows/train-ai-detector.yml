@@ -1,0 +1,33 @@
+name: Train John-Bot AI Detector
+on:
+  push:
+    branches:
+      - train/ai-detector-v2
+    paths:
+      - scripts/train-ai-model.js
+      - src/ai-features.js
+      - .github/workflows/train-ai-detector.yml
+concurrency:
+  group: train-ai-detector
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  train:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Train from public HC3 corpus
+        run: node scripts/train-ai-model.js
+      - name: Commit trained model and evaluation
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/ai-model.json data/ai-training-report.json
+          git commit -m "Train AI detector model and record evaluation"
+          git push origin "HEAD:$GITHUB_REF_NAME"

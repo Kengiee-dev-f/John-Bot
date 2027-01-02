@@ -61,7 +61,7 @@ client.on(Events.InteractionCreate, async interaction => {
           { name: "Message Link", value: message.url, inline: false },
           { name: "Message Context", value: context, inline: false },
           {
-            name: "AI Detection Rate",
+            name: "AI-Likeness Score",
             value: detection.rate === null
               ? `N/A — ${detection.note}`
               : `**${detection.rate}%** — ${detection.label}\n${detection.signals.join(" • ")}\n\n${detection.note}`,
@@ -72,6 +72,20 @@ client.on(Events.InteractionCreate, async interaction => {
             value: detection.referenceSimilarity === null
               ? "N/A"
               : `${detection.referenceSimilarity}% — broad writing-pattern comparison, not wording matching`,
+            inline: false
+          },
+          {
+            name: "Detector Model",
+            value: detection.modelTrained
+              ? "Trained logistic-regression classifier • 28 language features"
+              : "Fallback heuristic — trained model unavailable",
+            inline: false
+          },
+          {
+            name: "HC3 Held-Out Evaluation",
+            value: detection.modelMetrics && detection.modelMetrics.heldOutTest
+              ? `${(detection.modelMetrics.heldOutTest.accuracy * 100).toFixed(1)}% accuracy on ${detection.modelMetrics.heldOutTest.samples.toLocaleString("en-US")} samples; false-positive rate ${(detection.modelMetrics.heldOutTest.falsePositiveRate * 100).toFixed(1)}%. This benchmark is not expected Discord accuracy.`
+              : "Evaluation metrics unavailable.",
             inline: false
           }
         )

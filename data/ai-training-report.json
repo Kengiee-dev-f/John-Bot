@@ -1,0 +1,72 @@
+{
+  "trainedAt": "2027-01-02T07:53:20.454Z",
+  "counts": {
+    "train": {
+      "human": 12389,
+      "ai": 12389
+    },
+    "validation": {
+      "human": 1547,
+      "ai": 1547
+    },
+    "test": {
+      "human": 1582,
+      "ai": 1582
+    }
+  },
+  "metrics": {
+    "threshold": 0.53,
+    "validation": {
+      "samples": 3094,
+      "accuracy": 0.9182288299935358,
+      "precision": 0.9256578947368421,
+      "recall": 0.9095022624434389,
+      "f1": 0.917508966416694,
+      "falsePositiveRate": 0.07304460245636717,
+      "balancedAccuracy": 0.9182288299935359,
+      "confusion": {
+        "truePositive": 1407,
+        "trueNegative": 1434,
+        "falsePositive": 113,
+        "falseNegative": 140
+      }
+    },
+    "heldOutTest": {
+      "samples": 3164,
+      "accuracy": 0.9184576485461441,
+      "precision": 0.9189873417721519,
+      "recall": 0.9178255372945638,
+      "f1": 0.9184060721062619,
+      "falsePositiveRate": 0.08091024020227561,
+      "balancedAccuracy": 0.9184576485461442,
+      "confusion": {
+        "truePositive": 1452,
+        "trueNegative": 1454,
+        "falsePositive": 128,
+        "falseNegative": 130
+      }
+    }
+  },
+  "dataset": {
+    "name": "Human ChatGPT Comparison Corpus (HC3)",
+    "revision": "4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",
+    "url": "https://huggingface.co/datasets/Hello-SimpleAI/HC3",
+    "license": "CC-BY-SA-4.0; source-specific restrictions apply",
+    "selectedSources": [
+      {
+        "name": "wiki_csai",
+        "sourceLicense": "Wikipedia-derived; CC BY-SA applies"
+      },
+      {
+        "name": "reddit_eli5",
+        "sourceLicense": "ELI5-derived; BSD source terms apply"
+      }
+    ],
+    "attribution": "Guo et al. (2023), How Close is ChatGPT to Human Experts? Comparison Corpus, Evaluation, and Detection."
+  },
+  "limitations": [
+    "HC3 mainly compares human answers with older ChatGPT answers.",
+    "The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages, Polish writing or newer models.",
+    "Scores are not calibrated probabilities and must never be treated as proof of authorship."
+  ]
+}
