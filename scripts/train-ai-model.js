@@ -10,7 +10,7 @@ const HC3_DATASETS=[
 ];
 const SMIGIEL_DATASET="strebeyko/smigiel";
 const MIN_WORDS=35,MIN_CHARS=180,MAX_HC3_PAIRS=30000;
-const SMIGIEL_LIMITS={train:5000,validation:1000,test:1000};
+const SMIGIEL_LIMITS={train:4000,validation:800,test:1000};
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function chooseAnswer(values){if(!Array.isArray(values))return null;return values.find(v=>typeof v==="string"&&v.trim().length>=MIN_CHARS&&tokenize(v).length>=MIN_WORDS)?.trim()||null;}
@@ -39,16 +39,19 @@ async function getSmigielConfig(){
  const config=(data.splits||[]).find(x=>x.split==="train")?.config;
  if(!config)throw new Error("No train split found in ŚMIGIEL dataset-server response.");
  const names=new Set((data.splits||[]).filter(x=>x.config===config).map(x=>x.split));
- for(const required of ["train","validation","test"])if(!names.has(required))throw new Error("ŚMIGIEL is missing official "+required+" split.");
+ for(const required of ["train","test_b"])if(!names.has(required))throw new Error("ŚMIGIEL is missing official "+required+" split. Available: "+[...names].join(", "));
  return config;
 }
-async function readSmigielSplit(split,config,examples,seen){
- const limit=SMIGIEL_LIMITS[split],counts={human:0,ai:0};let offset=0,requests=0;
- console.log("Reading ŚMIGIEL Polish "+split+" split...");
- while((counts.human<limit||counts.ai<limit)&&offset<100000){
-  const url="https://datasets-server.huggingface.co/rows?dataset="+encodeURIComponent(SMIGIEL_DATASET)+"&config="+encodeURIComponent(config)+"&split="+encodeURIComponent(split)+"&offset="+offset+"&length=100";
+async function readSmigielSplit(rawSplit,config,examples,seen){
+ const targets=rawSplit==="train"?["train","validation"]:["test"];
+ const counts=Object.fromEntries(targets.map(name=>[name,{human:0,ai:0}]));
+ let offset=0,requests=0;
+ const complete=()=>targets.every(name=>counts[name].human>=SMIGIEL_LIMITS[name]&&counts[name].ai>=SMIGIEL_LIMITS[name]);
+ console.log("Reading ŚMIGIEL Polish "+rawSplit+" split...");
+ while(!complete()&&offset<100000){
+  const url="https://datasets-server.huggingface.co/rows?dataset="+encodeURIComponent(SMIGIEL_DATASET)+"&config="+encodeURIComponent(config)+"&split="+encodeURIComponent(rawSplit)+"&offset="+offset+"&length=100";
   const response=await fetch(url);
-  if(!response.ok)throw new Error("ŚMIGIEL "+split+" rows request failed at offset "+offset+": HTTP "+response.status);
+  if(!response.ok)throw new Error("ŚMIGIEL "+rawSplit+" rows request failed at offset "+offset+": HTTP "+response.status);
   const data=await response.json(),rows=data.rows||[];
   if(!rows.length)break;
   requests++;
@@ -58,16 +61,17 @@ async function readSmigielSplit(split,config,examples,seen){
    if((label!==0&&label!==1)||text.length<MIN_CHARS||tokenize(text).length<MIN_WORDS)continue;
    const id=hash(text);
    if(seen.has(id))continue;
-   if(label===0&&counts.human>=limit)continue;
-   if(label===1&&counts.ai>=limit)continue;
-   seen.add(id);counts[label===0?"human":"ai"]++;
-   examples[split].push({text,label,source:"SMIGIEL/Polish"});
+   const target=rawSplit==="train"?(id%10===0?"validation":"train"):"test";
+   if(label===0&&counts[target].human>=SMIGIEL_LIMITS[target])continue;
+   if(label===1&&counts[target].ai>=SMIGIEL_LIMITS[target])continue;
+   seen.add(id);counts[target][label===0?"human":"ai"]++;
+   examples[target].push({text,label,source:"SMIGIEL/Polish"});
   }
   offset+=rows.length;
   if(rows.length<100)break;
  }
- console.log("ŚMIGIEL "+split+": "+JSON.stringify(counts)+" from "+requests+" pages.");
- if(counts.human<Math.min(limit,200)||counts.ai<Math.min(limit,200))throw new Error("Not enough balanced ŚMIGIEL examples in "+split+": "+JSON.stringify(counts));
+ console.log("ŚMIGIEL "+rawSplit+": "+JSON.stringify(counts)+" from "+requests+" pages.");
+ for(const target of targets)if(counts[target].human<Math.min(SMIGIEL_LIMITS[target],200)||counts[target].ai<Math.min(SMIGIEL_LIMITS[target],200))throw new Error("Not enough balanced ŚMIGIEL examples in "+target+": "+JSON.stringify(counts[target]));
  return counts;
 }
 function standardize(train){
@@ -111,7 +115,8 @@ async function main(){
  const examples={train:[],validation:[],test:[]},seen=new Set();
  for(const dataset of HC3_DATASETS)await readHc3Dataset(dataset,examples,seen);
  const config=await getSmigielConfig();
- for(const split of ["train","validation","test"])await readSmigielSplit(split,config,examples,seen);
+ await readSmigielSplit("train",config,examples,seen);
+ await readSmigielSplit("test_b",config,examples,seen);
  for(const split of Object.keys(examples))examples[split]=examples[split].map(x=>({...x,features:extractFeatures(x.text)}));
  const counts=split=>({human:examples[split].filter(x=>x.label===0).length,ai:examples[split].filter(x=>x.label===1).length,bySource:Object.fromEntries([...new Set(examples[split].map(x=>x.source))].sort().map(source=>[source,{human:examples[split].filter(x=>x.source===source&&x.label===0).length,ai:examples[split].filter(x=>x.source===source&&x.label===1).length}]))});
  if(examples.train.length<1000||examples.validation.length<100||examples.test.length<100)throw new Error("Not enough balanced data: "+JSON.stringify({train:counts("train"),validation:counts("validation"),test:counts("test")}));
