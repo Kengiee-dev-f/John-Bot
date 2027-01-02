@@ -61,7 +61,7 @@ client.on(Events.InteractionCreate, async interaction => {
           { name: "Message Link", value: message.url, inline: false },
           { name: "Message Context", value: context, inline: false },
           {
-            name: "AI Detection Rate",
+            name: "AI-Likeness Score",
             value: detection.rate === null
               ? `N/A — ${detection.note}`
               : `**${detection.rate}%** — ${detection.label}\n${detection.signals.join(" • ")}\n\n${detection.note}`,
