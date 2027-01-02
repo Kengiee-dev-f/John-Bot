@@ -27,18 +27,7 @@ async function registerAppEmojis(client) {
   return emojiIds.size;
 }
 
-function icon(name, unicode = false) {
-  // Plain monochrome text glyphs: Discord renders these in the embed's normal
-  // text color (white in dark mode), unlike colorful emoji/custom emoji.
-  const fallback = {
-    jb_shield_check: "◇",
-    jb_user_round: "○",
-    jb_clock: "◷",
-    jb_paperclip: "⌁",
-    jb_lock: "▣",
-    jb_file_text: "▤"
-  };
-  if (unicode) return fallback[name] || "·";
+function icon(name) {
   const id = emojiIds.get(name);
   return id ? `<:${name}:${id}>` : "";
 }
