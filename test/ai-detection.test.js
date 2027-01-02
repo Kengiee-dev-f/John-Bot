@@ -11,5 +11,5 @@ test("em dash is one feature and never proof of AI authorship",()=>{const plain=
 
 const {detectLanguage}=require("../src/ai-features");
 test("skips Polish text without scoring it",()=>{const r=analyzeText(("Nie wiem, czy to działa, ponieważ mam problem. Warto sprawdzić, co się stało. ").repeat(4));assert.equal(r.rate,null);assert.equal(r.language,"Polish");assert.match(r.note,/left unchanged and excluded/i);});
-test("skips uncertain or mixed-language text",()=>{const r=analyzeText(("wordnumber one two three four five six seven eight nine ten ").repeat(5));assert.equal(r.rate,null);assert.equal(r.language,"unknown");});
+test("skips uncertain or mixed-language text",()=>{const r=analyzeText(("quartz glimmer vortex nimbus cobalt zephyr ember thicket ").repeat(6));assert.equal(r.rate,null);assert.equal(r.language,"unknown");});
 test("English text is routed to the English-only detector",()=>{assert.equal(detectLanguage(("The system works because the result is clear and this is useful. ").repeat(4)).language,"English");});
