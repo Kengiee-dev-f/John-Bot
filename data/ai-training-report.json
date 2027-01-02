@@ -1,5 +1,5 @@
 {
-  "trainedAt": "2027-01-02T08:27:05.639Z",
+  "trainedAt": "2027-01-02T08:30:53.102Z",
   "counts": {
     "train": {
       "human": 12379,
@@ -15,76 +15,291 @@
     }
   },
   "metrics": {
-    "threshold": 0.61,
+    "threshold": 0.815,
     "validation": {
       "samples": 3092,
-      "accuracy": 0.8732212160413971,
-      "precision": 0.9752883031301482,
-      "recall": 0.7658473479948253,
-      "f1": 0.8579710144927537,
-      "falsePositiveRate": 0.019404915912031046,
-      "balancedAccuracy": 0.8732212160413971,
+      "accuracy": 0.9110608020698577,
+      "precision": 0.9484827099505999,
+      "recall": 0.869340232858991,
+      "f1": 0.9071886601417483,
+      "falsePositiveRate": 0.04721862871927555,
+      "balancedAccuracy": 0.9110608020698577,
       "confusion": {
-        "truePositive": 1184,
-        "trueNegative": 1516,
-        "falsePositive": 30,
-        "falseNegative": 362
+        "truePositive": 1344,
+        "trueNegative": 1473,
+        "falsePositive": 73,
+        "falseNegative": 202
       }
     },
     "heldOutTest": {
       "samples": 3160,
-      "accuracy": 0.8787974683544304,
-      "precision": 0.9746233148295004,
-      "recall": 0.7778481012658228,
-      "f1": 0.8651883139739529,
-      "falsePositiveRate": 0.020253164556962026,
-      "balancedAccuracy": 0.8787974683544304,
+      "accuracy": 0.9082278481012658,
+      "precision": 0.9466759002770083,
+      "recall": 0.8651898734177215,
+      "f1": 0.9041005291005291,
+      "falsePositiveRate": 0.048734177215189876,
+      "balancedAccuracy": 0.9082278481012658,
       "confusion": {
-        "truePositive": 1229,
-        "trueNegative": 1548,
-        "falsePositive": 32,
-        "falseNegative": 351
+        "truePositive": 1367,
+        "trueNegative": 1503,
+        "falsePositive": 77,
+        "falseNegative": 213
       }
     }
   },
   "trainingRounds": [
     {
       "round": 1,
-      "trainingMistakes": 2188,
-      "trainingErrorRate": 0.08837547459407061,
-      "falsePositives": 1115,
-      "falseNegatives": 1073
+      "trainingMistakes": 2361,
+      "trainingErrorRate": 0.09536311495274252,
+      "falsePositives": 601,
+      "falseNegatives": 1760,
+      "validationRecall": 0.8564036222509702,
+      "validationF1": 0.9000679809653297,
+      "validationFalsePositiveRate": 0.04657179818887452,
+      "testRecall": 0.8683544303797468,
+      "testF1": 0.9017417022674992,
+      "testFalsePositiveRate": 0.05759493670886076
     },
     {
       "round": 2,
-      "trainingMistakes": 2003,
-      "trainingErrorRate": 0.08090314241861217,
-      "falsePositives": 1046,
-      "falseNegatives": 957
+      "trainingMistakes": 2182,
+      "trainingErrorRate": 0.08813312868567735,
+      "falsePositives": 612,
+      "falseNegatives": 1570,
+      "validationRecall": 0.8725743855109961,
+      "validationF1": 0.9081117468865701,
+      "validationFalsePositiveRate": 0.04915912031047866,
+      "testRecall": 0.8772151898734177,
+      "testF1": 0.9061784897025172,
+      "testFalsePositiveRate": 0.05886075949367089
     },
     {
       "round": 3,
-      "trainingMistakes": 1952,
-      "trainingErrorRate": 0.07884320219726956,
-      "falsePositives": 1014,
-      "falseNegatives": 938
+      "trainingMistakes": 2159,
+      "trainingErrorRate": 0.08720413603683663,
+      "falsePositives": 595,
+      "falseNegatives": 1564,
+      "validationRecall": 0.8732212160413971,
+      "validationF1": 0.9087849209020532,
+      "validationFalsePositiveRate": 0.04851228978007762,
+      "testRecall": 0.8784810126582279,
+      "testF1": 0.907782864617397,
+      "testFalsePositiveRate": 0.056962025316455694
     },
     {
       "round": 4,
-      "trainingMistakes": 1962,
-      "trainingErrorRate": 0.07924711204459164,
-      "falsePositives": 992,
-      "falseNegatives": 970
-    },
-    {
-      "round": 5,
-      "trainingMistakes": 2071,
-      "trainingErrorRate": 0.0836497293804023,
-      "falsePositives": 1024,
-      "falseNegatives": 1047
+      "trainingMistakes": 2237,
+      "trainingErrorRate": 0.0903546328459488,
+      "falsePositives": 555,
+      "falseNegatives": 1682,
+      "validationRecall": 0.869340232858991,
+      "validationF1": 0.9071886601417483,
+      "validationFalsePositiveRate": 0.04721862871927555,
+      "testRecall": 0.8651898734177215,
+      "testF1": 0.9041005291005291,
+      "testFalsePositiveRate": 0.048734177215189876
     }
   ],
-  "thresholdPolicy": "Select the highest balanced-accuracy threshold with validation false-positive rate <= 2%; if unattainable, choose the lowest-FPR threshold.",
+  "cycleResults": [
+    {
+      "cycle": 1,
+      "threshold": 0.625,
+      "train": {
+        "samples": 24758,
+        "accuracy": 0.9046368850472575,
+        "precision": 0.9464349376114082,
+        "recall": 0.8578237337426287,
+        "f1": 0.8999533878554177,
+        "falsePositiveRate": 0.04854996364811374,
+        "balancedAccuracy": 0.9046368850472575,
+        "confusion": {
+          "truePositive": 10619,
+          "trueNegative": 11778,
+          "falsePositive": 601,
+          "falseNegative": 1760
+        }
+      },
+      "validation": {
+        "samples": 3092,
+        "accuracy": 0.9049159120310478,
+        "precision": 0.9484240687679083,
+        "recall": 0.8564036222509702,
+        "f1": 0.9000679809653297,
+        "falsePositiveRate": 0.04657179818887452,
+        "balancedAccuracy": 0.9049159120310479,
+        "confusion": {
+          "truePositive": 1324,
+          "trueNegative": 1474,
+          "falsePositive": 72,
+          "falseNegative": 222
+        }
+      },
+      "test": {
+        "samples": 3160,
+        "accuracy": 0.9053797468354431,
+        "precision": 0.937799043062201,
+        "recall": 0.8683544303797468,
+        "f1": 0.9017417022674992,
+        "falsePositiveRate": 0.05759493670886076,
+        "balancedAccuracy": 0.905379746835443,
+        "confusion": {
+          "truePositive": 1372,
+          "trueNegative": 1489,
+          "falsePositive": 91,
+          "falseNegative": 208
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "threshold": 0.68,
+      "train": {
+        "samples": 24758,
+        "accuracy": 0.9118668713143226,
+        "precision": 0.946414499605989,
+        "recall": 0.8731723079408676,
+        "f1": 0.9083193277310925,
+        "falsePositiveRate": 0.049438565312222314,
+        "balancedAccuracy": 0.9118668713143226,
+        "confusion": {
+          "truePositive": 10809,
+          "trueNegative": 11767,
+          "falsePositive": 612,
+          "falseNegative": 1570
+        }
+      },
+      "validation": {
+        "samples": 3092,
+        "accuracy": 0.9117076326002588,
+        "precision": 0.9466666666666667,
+        "recall": 0.8725743855109961,
+        "f1": 0.9081117468865701,
+        "falsePositiveRate": 0.04915912031047866,
+        "balancedAccuracy": 0.9117076326002587,
+        "confusion": {
+          "truePositive": 1349,
+          "trueNegative": 1470,
+          "falsePositive": 76,
+          "falseNegative": 197
+        }
+      },
+      "test": {
+        "samples": 3160,
+        "accuracy": 0.9091772151898734,
+        "precision": 0.9371196754563894,
+        "recall": 0.8772151898734177,
+        "f1": 0.9061784897025172,
+        "falsePositiveRate": 0.05886075949367089,
+        "balancedAccuracy": 0.9091772151898734,
+        "confusion": {
+          "truePositive": 1386,
+          "trueNegative": 1487,
+          "falsePositive": 93,
+          "falseNegative": 194
+        }
+      }
+    },
+    {
+      "cycle": 3,
+      "threshold": 0.75,
+      "train": {
+        "samples": 24758,
+        "accuracy": 0.9127958639631634,
+        "precision": 0.9478527607361963,
+        "recall": 0.8736569997576541,
+        "f1": 0.9092437681281265,
+        "falsePositiveRate": 0.04806527183132725,
+        "balancedAccuracy": 0.9127958639631635,
+        "confusion": {
+          "truePositive": 10815,
+          "trueNegative": 11784,
+          "falsePositive": 595,
+          "falseNegative": 1564
+        }
+      },
+      "validation": {
+        "samples": 3092,
+        "accuracy": 0.9123544631306598,
+        "precision": 0.9473684210526315,
+        "recall": 0.8732212160413971,
+        "f1": 0.9087849209020532,
+        "falsePositiveRate": 0.04851228978007762,
+        "balancedAccuracy": 0.9123544631306597,
+        "confusion": {
+          "truePositive": 1350,
+          "trueNegative": 1471,
+          "falsePositive": 75,
+          "falseNegative": 196
+        }
+      },
+      "test": {
+        "samples": 3160,
+        "accuracy": 0.910759493670886,
+        "precision": 0.939106901217862,
+        "recall": 0.8784810126582279,
+        "f1": 0.907782864617397,
+        "falsePositiveRate": 0.056962025316455694,
+        "balancedAccuracy": 0.910759493670886,
+        "confusion": {
+          "truePositive": 1388,
+          "trueNegative": 1490,
+          "falsePositive": 90,
+          "falseNegative": 192
+        }
+      }
+    },
+    {
+      "cycle": 4,
+      "threshold": 0.815,
+      "train": {
+        "samples": 24758,
+        "accuracy": 0.9096453671540512,
+        "precision": 0.9506754354781373,
+        "recall": 0.8641247273608531,
+        "f1": 0.9053362109093988,
+        "falsePositiveRate": 0.044833993052750626,
+        "balancedAccuracy": 0.9096453671540512,
+        "confusion": {
+          "truePositive": 10697,
+          "trueNegative": 11824,
+          "falsePositive": 555,
+          "falseNegative": 1682
+        }
+      },
+      "validation": {
+        "samples": 3092,
+        "accuracy": 0.9110608020698577,
+        "precision": 0.9484827099505999,
+        "recall": 0.869340232858991,
+        "f1": 0.9071886601417483,
+        "falsePositiveRate": 0.04721862871927555,
+        "balancedAccuracy": 0.9110608020698577,
+        "confusion": {
+          "truePositive": 1344,
+          "trueNegative": 1473,
+          "falsePositive": 73,
+          "falseNegative": 202
+        }
+      },
+      "test": {
+        "samples": 3160,
+        "accuracy": 0.9082278481012658,
+        "precision": 0.9466759002770083,
+        "recall": 0.8651898734177215,
+        "f1": 0.9041005291005291,
+        "falsePositiveRate": 0.048734177215189876,
+        "balancedAccuracy": 0.9082278481012658,
+        "confusion": {
+          "truePositive": 1367,
+          "trueNegative": 1503,
+          "falsePositive": 77,
+          "falseNegative": 213
+        }
+      }
+    }
+  ],
+  "thresholdPolicy": "Four train-test-refine cycles. Each threshold maximizes validation F1 subject to validation false-positive rate <= 5%; held-out test is evaluation-only and never used for training or threshold selection.",
   "dataset": {
     "name": "Human ChatGPT Comparison Corpus (HC3)",
     "revision": "4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",
