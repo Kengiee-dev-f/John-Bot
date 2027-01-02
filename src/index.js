@@ -66,9 +66,16 @@ client.on(Events.InteractionCreate, async interaction => {
               ? `N/A — ${detection.note}`
               : `**${detection.rate}%** — ${detection.label}\n${detection.signals.join(" • ")}\n\n${detection.note}`,
             inline: false
+          },
+          {
+            name: "Reference Style Similarity",
+            value: detection.referenceSimilarity === null
+              ? "N/A"
+              : `${detection.referenceSimilarity}% — broad writing-pattern comparison, not wording matching`,
+            inline: false
           }
         )
-        .setFooter({ text: "John-Bot • Experimental text heuristic" });
+        .setFooter({ text: "John-Bot • Experimental AI-style analysis" });
       await interaction.reply({ embeds: [infoEmbed], ephemeral: true, allowedMentions: { parse: [] } });
       return;
     }
