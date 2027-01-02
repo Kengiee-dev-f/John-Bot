@@ -39,18 +39,18 @@ function standardize(train){
  return{means,scales};
 }
 function sigmoid(x){if(x>=0)return 1/(1+Math.exp(-x));const e=Math.exp(x);return e/(1+e);}
-function fit(train,means,scales){
- const weights=Array(FEATURE_NAMES.length).fill(0);let intercept=0;
- const learningRate=.12,regularization=.015,epochs=180;
+function fit(train,means,scales,sampleWeights,initial){
+ const weights=initial?initial.weights.slice():Array(FEATURE_NAMES.length).fill(0);let intercept=initial?initial.intercept:0;
+ const learningRate=.10,regularization=.02,epochs=140,totalWeight=sampleWeights.reduce((a,b)=>a+b,0);
  for(let epoch=0;epoch<epochs;epoch++){
   const gradients=Array(weights.length).fill(0);let interceptGradient=0;
-  for(const item of train){
-   let logit=intercept;
+  for(let k=0;k<train.length;k++){
+   const item=train[k],weight=sampleWeights[k];let logit=intercept;
    for(let j=0;j<weights.length;j++)logit+=weights[j]*((item.features[j]-means[j])/scales[j]);
-   const error=sigmoid(logit)-item.label;interceptGradient+=error;
+   const error=(sigmoid(logit)-item.label)*weight;interceptGradient+=error;
    for(let j=0;j<weights.length;j++)gradients[j]+=error*((item.features[j]-means[j])/scales[j]);
   }
-  const rate=learningRate/train.length;intercept-=rate*interceptGradient;
+  const rate=learningRate/totalWeight;intercept-=rate*interceptGradient;
   for(let j=0;j<weights.length;j++)weights[j]-=rate*(gradients[j]+regularization*weights[j]);
  }
  return{weights,intercept};
@@ -68,21 +68,58 @@ async function main(){
  for(const split of Object.keys(examples))examples[split]=examples[split].map(x=>({...x,features:extractFeatures(x.text)}));
  const counts=split=>({human:examples[split].filter(x=>x.label===0).length,ai:examples[split].filter(x=>x.label===1).length});
  if(examples.train.length<1000||examples.validation.length<100||examples.test.length<100)throw new Error("Not enough balanced English-only data: "+JSON.stringify({train:counts("train"),validation:counts("validation"),test:counts("test")}));
- const {means,scales}=standardize(examples.train),fitted=fit(examples.train,means,scales),model={...fitted,means,scales};
- let threshold=.5,best=-1;
- for(let t=.25;t<=.8001;t+=.01){const m=metrics(examples.validation,model,t);if(m.falsePositiveRate<=.20&&m.balancedAccuracy>best){best=m.balancedAccuracy;threshold=Number(t.toFixed(2));}}
+ const {means,scales}=standardize(examples.train);
+ // Five hard-example rounds: progressively increase the influence of mistakes while
+ // keeping validation/test data completely outside the fitting loop.
+ let sampleWeights=Array(examples.train.length).fill(1),fitted=null;
+ const trainingRounds=[];
+ for(let round=1;round<=5;round++){
+  fitted=fit(examples.train,means,scales,sampleWeights,fitted);
+  let mistakes=0,falsePositives=0,falseNegatives=0;
+  for(let i=0;i<examples.train.length;i++){
+   const item=examples.train[i],wrong=(predict(item,{...fitted,means,scales})>=.5)!==(item.label===1);
+   if(wrong){mistakes++;if(item.label===0)falsePositives++;else falseNegatives++;}
+  }
+  trainingRounds.push({round,trainingMistakes:mistakes,trainingErrorRate:mistakes/examples.train.length,falsePositives,falseNegatives});
+  if(round<5){
+   for(let i=0;i<examples.train.length;i++){
+    const item=examples.train[i],wrong=(predict(item,{...fitted,means,scales})>=.5)!==(item.label===1);
+    sampleWeights[i]=Math.min(8,sampleWeights[i]*(wrong?1.8:0.94));
+   }
+   const meanWeight=sampleWeights.reduce((a,b)=>a+b,0)/sampleWeights.length;
+   sampleWeights=sampleWeights.map(w=>w/meanWeight);
+  }
+ }
+ const model={...fitted,means,scales};
+ // Prefer a conservative threshold: at most 2% false positives on validation.
+ // If no threshold meets that bound, select the threshold with the lowest FPR.
+ let threshold=.99,bestBalanced=-1,bestFpr=Infinity,thresholdConstraintMet=false;
+ for(let t=.30;t<=.9901;t+=.005){
+  const m=metrics(examples.validation,model,Number(t.toFixed(3)));
+  if(m.falsePositiveRate<=.02&&m.balancedAccuracy>bestBalanced){
+   bestBalanced=m.balancedAccuracy;threshold=Number(t.toFixed(3));thresholdConstraintMet=true;
+  }
+ }
+ if(!thresholdConstraintMet){
+  for(let t=.30;t<=.9901;t+=.005){
+   const m=metrics(examples.validation,model,Number(t.toFixed(3)));
+   if(m.falsePositiveRate<bestFpr||(m.falsePositiveRate===bestFpr&&m.balancedAccuracy>bestBalanced)){
+    bestFpr=m.falsePositiveRate;bestBalanced=m.balancedAccuracy;threshold=Number(t.toFixed(3));
+   }
+  }
+ }
  const validation=metrics(examples.validation,model,threshold),heldOutTest=metrics(examples.test,model,threshold);
  const output={
   version:2,trainedAt:new Date().toISOString(),featureNames:FEATURE_NAMES,means,scales,weights:fitted.weights,intercept:fitted.intercept,threshold,
   dataset:{name:"Human ChatGPT Comparison Corpus (HC3)",revision:"4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",url:"https://huggingface.co/datasets/Hello-SimpleAI/HC3",license:"CC-BY-SA-4.0; source-specific restrictions apply",selectedSources:DATASETS.map(x=>({name:x.name,sourceLicense:x.sourceLicense})),attribution:"Guo et al. (2023), How Close is ChatGPT to Human Experts? Comparison Corpus, Evaluation, and Detection."},
   counts:{train:counts("train"),validation:counts("validation"),test:counts("test")},
-  metrics:{threshold,validation,heldOutTest},
+  metrics:{threshold,validation,heldOutTest},\n  trainingRounds,thresholdPolicy:"Select the highest balanced-accuracy threshold with validation false-positive rate <= 2%; if unattainable, choose the lowest-FPR threshold.",
   languagePolicy:"English-only: every human and AI sample must pass the conservative English language gate; Polish and uncertain-language samples are excluded.",
   limitations:["HC3 mainly compares human answers with older ChatGPT answers.","The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages or newer models.","Scores are not calibrated probabilities and must never be treated as proof of authorship."]
  };
  const root=path.join(__dirname,"..");
  fs.writeFileSync(path.join(root,"data","ai-model.json"),JSON.stringify(output,null,2)+"\n");
- fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,counts:output.counts,metrics:output.metrics,dataset:output.dataset,languagePolicy:output.languagePolicy,limitations:output.limitations},null,2)+"\n");
+ fs.writeFileSync(path.join(root,"data","ai-training-report.json"),JSON.stringify({trainedAt:output.trainedAt,counts:output.counts,metrics:output.metrics,trainingRounds:output.trainingRounds,thresholdPolicy:output.thresholdPolicy,dataset:output.dataset,languagePolicy:output.languagePolicy,limitations:output.limitations},null,2)+"\n");
  console.log(JSON.stringify({counts:output.counts,metrics:output.metrics,languagePolicy:output.languagePolicy},null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
