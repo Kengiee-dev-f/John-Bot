@@ -102,20 +102,20 @@ function buildEvidenceEmbed(message, savedById, actionTime, id, attachments, mes
   const clip = (value, limit = 1024) => value.length > limit ? `${value.slice(0, limit - 24)}\n[See Full Transcript]` : value;
   const embed = new EmbedBuilder()
     .setColor(0x2b2d31)
-    .setTitle(`${icon("jb_file_text")} MESSAGE EVIDENCE`)
+    .setTitle(`${icon("jb_file_text", true)} MESSAGE EVIDENCE`)
     .setURL(message.url)
     .setDescription(`[Open original Discord message](${message.url})`)
     .addFields(
-      { name: `${icon("jb_shield_check")} Action Issuer`, value: `<@!${savedById}> (${savedById})`, inline: false },
-      { name: `${icon("jb_clock")} Action Issue Time`, value: `<t:${Math.floor(new Date(actionTime).getTime() / 1000)}:F>`, inline: false },
-      { name: `${icon("jb_user_round")} Issuer`, value: `${displayName} (${message.author.id})`, inline: false },
-      { name: `${icon("jb_lock")} Action Type`, value: "Message Evidence", inline: true },
-      { name: `${icon("jb_file_text")} Message Type`, value: messageType(attachments), inline: true },
-      { name: `${icon("jb_file_text")} Message Context`, value: clip(context || "[No text or attachments]"), inline: false },
-      { name: `${icon("jb_clock")} Date of Message`, value: `<t:${Math.floor(message.createdTimestamp / 1000)}:F>`, inline: false },
-      { name: `${icon("jb_shield_check")} Evidence Info`, value: clip(evidenceInfo), inline: false },
-      { name: `${icon("jb_file_text")} Raw JSON`, value: `\`\`\`json\n${rawExcerpt}\n\`\`\``, inline: false },
-      { name: `${icon("jb_paperclip")} Full Transcript below.`, value: "The attached TXT file contains the full message context, metadata, raw serialized JSON, attachment details, and integrity hashes.", inline: false }
+      { name: `${icon("jb_shield_check", true)} Action Issuer`, value: `<@!${savedById}> (${savedById})`, inline: false },
+      { name: `${icon("jb_clock", true)} Action Issue Time`, value: `<t:${Math.floor(new Date(actionTime).getTime() / 1000)}:F>`, inline: false },
+      { name: `${icon("jb_user_round", true)} Issuer`, value: `${displayName} (${message.author.id})`, inline: false },
+      { name: `${icon("jb_lock", true)} Action Type`, value: "Message Evidence", inline: true },
+      { name: `${icon("jb_file_text", true)} Message Type`, value: messageType(attachments), inline: true },
+      { name: `${icon("jb_file_text", true)} Message Context`, value: clip(context || "[No text or attachments]"), inline: false },
+      { name: `${icon("jb_clock", true)} Date of Message`, value: `<t:${Math.floor(message.createdTimestamp / 1000)}:F>`, inline: false },
+      { name: `${icon("jb_shield_check", true)} Evidence Info`, value: clip(evidenceInfo), inline: false },
+      { name: `${icon("jb_file_text", true)} Raw JSON`, value: `\`\`\`json\n${rawExcerpt}\n\`\`\``, inline: false },
+      { name: `${icon("jb_paperclip", true)} Full Transcript below.`, value: "The attached TXT file contains the full message context, metadata, raw serialized JSON, attachment details, and integrity hashes.", inline: false }
     )
     .setFooter({ text: "John-Bot Evidence Logger • Generated record" })
     .setTimestamp(new Date(actionTime));
