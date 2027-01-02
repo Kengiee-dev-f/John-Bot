@@ -51,7 +51,7 @@ client.on(Events.InteractionCreate, async interaction => {
       const detection = analyzeText(message.content || "");
       const context = (message.content || "[No text content]").slice(0, 1020);
       const infoEmbed = new EmbedBuilder()
-        .setColor(0x5865f2)
+        .setColor(0x2b2d31)
         .setTitle("MESSAGE INFORMATION")
         .addFields(
           { name: "Username", value: message.author.tag || message.author.username, inline: true },
@@ -113,7 +113,7 @@ client.on(Events.InteractionCreate, async interaction => {
 
       await interaction.deferReply({ ephemeral: true });
       const logsEmbed = new EmbedBuilder()
-        .setColor(0x5865f2)
+        .setColor(0x2b2d31)
         .setTitle(`${icon("jb_file_text")} MY EVIDENCE LOGS`)
         .setDescription(description)
         .setFooter({ text: "John-Bot Evidence Logger" });
@@ -127,7 +127,7 @@ client.on(Events.InteractionCreate, async interaction => {
     }
 
     if (interaction.isChatInputCommand() && interaction.commandName === "getlog") {
-      const evidenceId = interaction.options.getString("evidence_id", true).trim();
+      const evidenceId = interaction.options.getString("evidence_id").trim();
       const record = db.prepare("SELECT * FROM evidence WHERE id = ?").get(evidenceId);
       if (!record || record.saved_by_id !== interaction.user.id) {
         await interaction.reply({
@@ -137,31 +137,42 @@ client.on(Events.InteractionCreate, async interaction => {
         return;
       }
 
-      const names = await fs.readdir(record.evidence_dir);
-      const files = names.map(name => new AttachmentBuilder(path.join(record.evidence_dir, name)));
-      const embed = {
-        title: `${icon("jb_file_text")} EVIDENCE RECORD RETRIEVED`,
-        description: `Evidence ID: \`${record.id}\`\n[Open original message](${record.message_url})`,
-        fields: [
+      const transcriptPath = path.join(record.evidence_dir, "full-transcript.txt");
+      let transcript;
+      try {
+        transcript = await fs.readFile(transcriptPath, "utf8");
+      } catch {
+        const parts = [];
+        for (const name of ["message.json", "attachments.json", "integrity.json"]) {
+          try { parts.push("===== " + name.toUpperCase() + " =====\n" + await fs.readFile(path.join(record.evidence_dir, name), "utf8")); }
+          catch { /* Older records may not contain every metadata file. */ }
+        }
+        transcript = ["JOHN-BOT — RECOVERED EVIDENCE TRANSCRIPT", "Evidence ID: " + record.id, "Original Message URL: " + record.message_url, "", ...parts, "", "Attachment binaries are not embedded in TXT; use the recorded original attachment URLs."].join("\n");
+      }
+      const transcriptFile = new AttachmentBuilder(Buffer.from(transcript, "utf8"), { name: "evidence-" + record.id + ".txt" });
+      const embed = new EmbedBuilder()
+        .setColor(0x2b2d31)
+        .setTitle(`${icon("jb_file_text")} EVIDENCE RECORD RETRIEVED`)
+        .setDescription(`Evidence ID: \`${record.id}\`\n[Open original message](${record.message_url})`)
+        .addFields(
           { name: `${icon("jb_user_round")} Author`, value: `${record.author_tag} (${record.author_id})`, inline: true },
           { name: `${icon("jb_file_text")} Channel ID`, value: record.channel_id, inline: true },
           { name: `${icon("jb_clock")} Captured at`, value: record.created_at }
-        ]
-      };
+        );
 
       await interaction.deferReply({ ephemeral: true });
       await deliverToDmOrFallback(
         interaction,
         {
-          content: "Your evidence package is attached below.",
+          content: "Your evidence transcript is attached below as one TXT file. Original media links and SHA-256 hashes are included inside.",
           embeds: [embed],
-          files,
+          files: [transcriptFile],
           allowedMentions: { parse: [] }
         },
         {
-          content: "Your evidence package could not be DM'd, so it is attached privately here.",
+          content: "DM delivery failed. Your evidence transcript is attached privately as one TXT file.",
           embeds: [embed],
-          files,
+          files: [transcriptFile],
           allowedMentions: { parse: [] }
         },
         "Your evidence package was sent to your DMs."
@@ -262,20 +273,16 @@ client.on(Events.InteractionCreate, async interaction => {
       }
 
       const result = prepareInfraction(evidenceId, interaction.user.id, fields);
-      const evidenceFiles = [];
-      const names = await fs.readdir(result.evidence.evidence_dir);
-      for (const name of names) {
-        if (["message.json", "attachments.json", "evidence-card.svg"].includes(name)) continue;
-        evidenceFiles.push(new AttachmentBuilder(path.join(result.evidence.evidence_dir, name)));
-      }
-
-      const reportPath = path.join(result.evidence.evidence_dir, `infraction-${result.id}.txt`);
-      await fs.writeFile(reportPath, result.report, "utf8");
-      evidenceFiles.unshift(new AttachmentBuilder(reportPath));
+      const transcriptPath = path.join(result.evidence.evidence_dir, "full-transcript.txt");
+      const transcript = await fs.readFile(transcriptPath, "utf8");
+      const reportPath = path.join(result.evidence.evidence_dir, "infraction-" + result.id + "-evidence.txt");
+      const combinedReport = [result.report, "", "=".repeat(72), "ATTACHED MESSAGE EVIDENCE TRANSCRIPT", "=".repeat(72), transcript].join("\n");
+      await fs.writeFile(reportPath, combinedReport, "utf8");
+      const evidenceFiles = [new AttachmentBuilder(reportPath)];
 
       await interaction.deferReply({ ephemeral: true });
       const infractionEmbed = new EmbedBuilder()
-        .setColor(0x5865f2)
+        .setColor(0x2b2d31)
         .setTitle(`${icon("jb_shield_check")} INFRACTION REPORT`)
         .setDescription("Report ID: " + result.id + "\nReview the attached report before posting it in the appropriate ban-logs channel. No punishment was issued by the app.");
       await deliverToDmOrFallback(

@@ -101,7 +101,7 @@ function buildEvidenceEmbed(message, savedById, actionTime, id, attachments, mes
   const rawExcerpt = messageJson.length > 850 ? `${messageJson.slice(0, 847)}...\n[Truncated; see Full Transcript]` : messageJson;
   const clip = (value, limit = 1024) => value.length > limit ? `${value.slice(0, limit - 24)}\n[See Full Transcript]` : value;
   const embed = new EmbedBuilder()
-    .setColor(0x5865f2)
+    .setColor(0x2b2d31)
     .setTitle(`${icon("jb_file_text")} MESSAGE EVIDENCE`)
     .setURL(message.url)
     .setDescription(`[Open original Discord message](${message.url})`)
@@ -117,7 +117,6 @@ function buildEvidenceEmbed(message, savedById, actionTime, id, attachments, mes
       { name: `${icon("jb_file_text")} Raw JSON`, value: `\`\`\`json\n${rawExcerpt}\n\`\`\``, inline: false },
       { name: `${icon("jb_paperclip")} Full Transcript below.`, value: "The attached TXT file contains the full message context, metadata, raw serialized JSON, attachment details, and integrity hashes.", inline: false }
     )
-    .setImage("attachment://evidence-card.svg")
     .setFooter({ text: "John-Bot Evidence Logger • Generated record" })
     .setTimestamp(new Date(actionTime));
   return embed;
@@ -210,16 +209,7 @@ async function saveEvidence(message, savedById) {
   insertEvidence.run(record);
 
   const embed = buildEvidenceEmbed(message, savedById, createdAt, id, attachments, messageJson);
-  const files = [
-    new AttachmentBuilder(transcriptPath, { name: "full-transcript.txt" }),
-    new AttachmentBuilder(cardPath, { name: "evidence-card.svg" }),
-    new AttachmentBuilder(path.join(directory, "message.json"), { name: "message.json" }),
-    new AttachmentBuilder(path.join(directory, "attachments.json"), { name: "attachments.json" }),
-    new AttachmentBuilder(path.join(directory, "integrity.json"), { name: "integrity.json" })
-  ];
-  for (const item of attachments) {
-    files.push(new AttachmentBuilder(path.join(directory, item.stored_name), { name: item.original_name || item.stored_name }));
-  }
+  const files = [new AttachmentBuilder(transcriptPath, { name: "evidence-" + id + ".txt" })];
 
   return { id, embed, files, attachments, transcriptPath, cardPath };
 }
