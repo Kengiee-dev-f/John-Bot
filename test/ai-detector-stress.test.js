@@ -70,7 +70,7 @@ test("short messages are consistently rejected", () => {
 });
 
 test("exactly 35 sufficiently long words can be analyzed", () => {
-  const value = "The system works because the report shows that the available evidence supports a clear explanation and the team can review each detail before deciding what should happen next. This analysis also explains why the result matters to everyone involved in the process today.".split(/\\s+/).slice(0, 35).join(" ");
+  const value = "The system works because the report shows that the available evidence supports a clear explanation and the team can review each detail before deciding what should happen next. This analysis also explains why the result matters to everyone involved in the process today.".split(/\s+/).slice(0, 35).join(" ");
   assert.equal(value.split(/\s+/).length, 35);
   const result = analyzeText(value);
   assert.notEqual(result.rate, null);
