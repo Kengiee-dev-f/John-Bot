@@ -73,6 +73,20 @@ client.on(Events.InteractionCreate, async interaction => {
               ? "N/A"
               : `${detection.referenceSimilarity}% — broad writing-pattern comparison, not wording matching`,
             inline: false
+          },
+          {
+            name: "Detector Model",
+            value: detection.modelTrained
+              ? "Trained logistic-regression classifier • 28 language features"
+              : "Fallback heuristic — trained model unavailable",
+            inline: false
+          },
+          {
+            name: "HC3 Held-Out Evaluation",
+            value: detection.modelMetrics && detection.modelMetrics.heldOutTest
+              ? `${(detection.modelMetrics.heldOutTest.accuracy * 100).toFixed(1)}% accuracy on ${detection.modelMetrics.heldOutTest.samples.toLocaleString("en-US")} samples; false-positive rate ${(detection.modelMetrics.heldOutTest.falsePositiveRate * 100).toFixed(1)}%. This benchmark is not expected Discord accuracy.`
+              : "Evaluation metrics unavailable.",
+            inline: false
           }
         )
         .setFooter({ text: "John-Bot • Experimental AI-style analysis" });
