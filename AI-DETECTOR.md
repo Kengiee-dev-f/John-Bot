@@ -1,17 +1,23 @@
 # John-Bot AI text detector
 
-The detector uses a small, locally executed logistic-regression classifier trained on English HC3 data and the Polish ŚMIGIEL corpus. It does not call an AI API and does not download datasets when the Discord bot starts.
+The detector uses three locally executed logistic-regression models:
+- English messages route to a model trained on the English HC3 corpus.
+- Polish messages route to a model trained on the Polish ŚMIGIEL corpus.
+- Mixed or uncertain-language messages use a combined fallback model.
+
+The bot does not call a paid AI API and does not download training datasets when it starts. Only the small JSON model weights are needed at runtime.
 
 ## Training
 
-Run \`node scripts/train-ai-model.js\` with Node.js 20+ and an internet connection. The trainer:
-- Downloads the selected HC3 subsets (\`wiki_csai\` and \`reddit_eli5\`).
-- Reads the official ŚMIGIEL train and test_b Parquet files directly from Hugging Face with a local Parquet reader; creates validation as a deterministic 10% holdout from train and uses test_b for final evaluation.
+Run \`npm install --ignore-scripts\` followed by \`node scripts/train-ai-model.js\` with Node.js 20+ and an internet connection. The trainer:
+- Uses the selected HC3 subsets (\`wiki_csai\` and \`reddit_eli5\`).
+- Reads the official ŚMIGIEL train and separate test_b Parquet splits from Hugging Face using \`hyparquet\`.
 - Adds Polish-aware stopword, pronoun, transition, hedge, framing, conclusion and passive-voice patterns.
-- Uses the dataset's existing split boundaries, trains logistic regression, and chooses a shared threshold only when each validation source has a false-positive rate at or below 10%.
-- Writes \`data/ai-model.json\` and \`data/ai-training-report.json\`, including pooled and per-source metrics.
+- Builds separate English, Polish and combined classifiers.
+- Tunes each model's threshold on validation data, targeting a false-positive rate no higher than 10% on adequately sized validation sources (at least 400 samples).
+- Writes \`data/ai-model.json\` and \`data/ai-training-report.json\`, including pooled and per-source held-out metrics.
 
-GitHub Actions runs training on the dedicated \`train/ai-detector-polish-20270102\` branch and commits the resulting small JSON weights. The live Discord bot only loads those weights; no training dataset or paid API is required at runtime.
+GitHub Actions trains on the dedicated \`train/ai-detector-polish-20270102\` branch and commits the resulting JSON weights. The live Discord bot only loads those weights; no training dataset or paid API is required at runtime.
 
 ## Datasets and attribution
 
@@ -20,8 +26,8 @@ GitHub Actions runs training on the dedicated \`train/ai-detector-polish-2027010
 
 ## Important limitations
 
-- The Polish corpus substantially improves language relevance but does not represent every Discord style, gaming slang, short message, new generator, or edited human/AI hybrid.
-- Pooled and per-source held-out results describe those datasets only; they are not guaranteed real-world Discord accuracy.
-- The output is an AI-style score, not a calibrated probability and never proof that a person used AI.
+- The Polish final test uses the separate official test_b split, which includes more unseen model/domain configurations than test_a.
+- Held-out corpus results are not guaranteed real-world Discord accuracy. The test domains, model generations and message styles may differ from actual server conversations.
 - Short messages are not scored. The current minimum is 35 words and 180 characters.
+- Scores are not calibrated probabilities and never prove that a person used AI.
 - The 30 hand-written reference examples remain a secondary style reference only; exact wording is not matched.
