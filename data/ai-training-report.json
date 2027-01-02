@@ -1,48 +1,48 @@
 {
-  "trainedAt": "2027-01-02T07:53:20.454Z",
+  "trainedAt": "2027-01-02T08:23:17.010Z",
   "counts": {
     "train": {
-      "human": 12389,
-      "ai": 12389
+      "human": 12379,
+      "ai": 12379
     },
     "validation": {
-      "human": 1547,
-      "ai": 1547
+      "human": 1546,
+      "ai": 1546
     },
     "test": {
-      "human": 1582,
-      "ai": 1582
+      "human": 1580,
+      "ai": 1580
     }
   },
   "metrics": {
     "threshold": 0.53,
     "validation": {
-      "samples": 3094,
-      "accuracy": 0.9182288299935358,
-      "precision": 0.9256578947368421,
-      "recall": 0.9095022624434389,
-      "f1": 0.917508966416694,
-      "falsePositiveRate": 0.07304460245636717,
-      "balancedAccuracy": 0.9182288299935359,
+      "samples": 3092,
+      "accuracy": 0.9181759379042691,
+      "precision": 0.9256089532587228,
+      "recall": 0.9094437257438551,
+      "f1": 0.9174551386623165,
+      "falsePositiveRate": 0.07309184993531695,
+      "balancedAccuracy": 0.9181759379042691,
       "confusion": {
-        "truePositive": 1407,
-        "trueNegative": 1434,
+        "truePositive": 1406,
+        "trueNegative": 1433,
         "falsePositive": 113,
         "falseNegative": 140
       }
     },
     "heldOutTest": {
-      "samples": 3164,
-      "accuracy": 0.9184576485461441,
-      "precision": 0.9189873417721519,
-      "recall": 0.9178255372945638,
-      "f1": 0.9184060721062619,
-      "falsePositiveRate": 0.08091024020227561,
-      "balancedAccuracy": 0.9184576485461442,
+      "samples": 3160,
+      "accuracy": 0.9186708860759494,
+      "precision": 0.9194673430564363,
+      "recall": 0.9177215189873418,
+      "f1": 0.9185936015204309,
+      "falsePositiveRate": 0.08037974683544304,
+      "balancedAccuracy": 0.9186708860759494,
       "confusion": {
-        "truePositive": 1452,
-        "trueNegative": 1454,
-        "falsePositive": 128,
+        "truePositive": 1450,
+        "trueNegative": 1453,
+        "falsePositive": 127,
         "falseNegative": 130
       }
     }
@@ -64,9 +64,10 @@
     ],
     "attribution": "Guo et al. (2023), How Close is ChatGPT to Human Experts? Comparison Corpus, Evaluation, and Detection."
   },
+  "languagePolicy": "English-only: every human and AI sample must pass the conservative English language gate; Polish and uncertain-language samples are excluded.",
   "limitations": [
     "HC3 mainly compares human answers with older ChatGPT answers.",
-    "The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages, Polish writing or newer models.",
+    "The classifier may learn dataset/domain artifacts and may not generalize to casual Discord messages or newer models.",
     "Scores are not calibrated probabilities and must never be treated as proof of authorship."
   ]
 }
