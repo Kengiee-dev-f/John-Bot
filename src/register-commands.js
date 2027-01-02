@@ -33,6 +33,16 @@ const commands = [
   ),
   userInstalled(
     new SlashCommandBuilder()
+      .setName("info")
+      .setDescription("Show message details and the experimental AI text detection score")
+      .addStringOption(option =>
+        option.setName("message_id")
+          .setDescription("Message ID from the current channel")
+          .setRequired(true)
+      )
+  ),
+  userInstalled(
+    new SlashCommandBuilder()
       .setName("mylogs")
       .setDescription("Show your most recently saved evidence records")
   ),
