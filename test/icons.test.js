@@ -47,3 +47,12 @@ test("adds a visible black outline while preserving the white icon", () => {
   assert.deepEqual([...result.data.subarray(black, black + 4)], [0, 0, 0, 255]);
   assert.deepEqual([...result.data.subarray(white, white + 4)], [255, 255, 255, 255]);
 });
+
+test("ignores harmless bytes after the PNG IEND chunk", () => {
+  const source = new PNG({ width: 3, height: 3 });
+  const png = PNG.sync.write(source);
+  const withTrailingBytes = Buffer.concat([png, Buffer.from("asset-padding")]).toString("base64");
+  const result = PNG.sync.read(outlinedPng(withTrailingBytes));
+  assert.equal(result.width, 3);
+  assert.equal(result.height, 3);
+});
