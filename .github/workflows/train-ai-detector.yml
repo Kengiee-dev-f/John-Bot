@@ -3,6 +3,13 @@ on:
   push:
     branches:
       - train/ai-detector-v2
+    paths:
+      - scripts/train-ai-model.js
+      - src/ai-features.js
+      - .github/workflows/train-ai-detector.yml
+concurrency:
+  group: train-ai-detector
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
