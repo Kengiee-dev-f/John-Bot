@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "trainedAt": "2027-01-02T08:23:17.010Z",
+  "trainedAt": "2027-01-02T08:27:05.639Z",
   "featureNames": [
     "mean_sentence_length",
     "sentence_length_variation",
@@ -92,37 +92,37 @@
     2.3742057679791864
   ],
   "weights": [
-    0.1138037173327721,
-    -0.732996240223748,
-    0.599281281140421,
-    0.02308918838481032,
-    -0.5541070665235255,
-    -0.6065563438995736,
-    0.40534708951427023,
-    0.3048694477550121,
-    -0.24926790588861453,
-    -0.22193453171753447,
-    -0.07510123936911003,
-    0.4194855598475132,
-    -0.01765863608903156,
-    0.19280020324679753,
-    0.18293822729490825,
-    0.2139077679937403,
-    0.10600070800746336,
-    0.5080933106527231,
-    -0.3926155910802717,
-    -0.1621108545230011,
-    -0.14606809817818642,
-    -0.8117892159662461,
-    -0.007039215359499829,
-    0.23518973241960975,
-    0.8504442901019446,
-    0.43007315483350916,
-    0.18792188243043442,
-    -0.26186159432920453
+    -0.004821887579920542,
+    -0.17997022915036584,
+    0.5057350352797926,
+    0.34676949208269536,
+    0.15476112029061767,
+    -0.10034810986180279,
+    0.2345928783288601,
+    0.17042465855911357,
+    -0.04803830187137827,
+    -0.07030101049114681,
+    -0.056488609055492224,
+    0.1313123772603133,
+    -0.18504483709010353,
+    0.01407419457515803,
+    0.04420040637835237,
+    0.07160740017647121,
+    0.019424660889134547,
+    0.13620483710590853,
+    -0.45700724219369354,
+    -0.027244646270899644,
+    -0.07546839820552852,
+    -0.8275912942873859,
+    -0.010680702845985702,
+    0.08058743596991268,
+    0.5297637752321586,
+    0.30888793187533803,
+    0.016882587522498688,
+    -0.013552434089898506
   ],
-  "intercept": -0.046110854319146924,
-  "threshold": 0.53,
+  "intercept": -0.12310689866780006,
+  "threshold": 0.61,
   "dataset": {
     "name": "Human ChatGPT Comparison Corpus (HC3)",
     "revision": "4d0ff18143b5a7e1b1e79beb540c04549d1e59d3",
@@ -155,38 +155,76 @@
     }
   },
   "metrics": {
-    "threshold": 0.53,
+    "threshold": 0.61,
     "validation": {
       "samples": 3092,
-      "accuracy": 0.9181759379042691,
-      "precision": 0.9256089532587228,
-      "recall": 0.9094437257438551,
-      "f1": 0.9174551386623165,
-      "falsePositiveRate": 0.07309184993531695,
-      "balancedAccuracy": 0.9181759379042691,
+      "accuracy": 0.8732212160413971,
+      "precision": 0.9752883031301482,
+      "recall": 0.7658473479948253,
+      "f1": 0.8579710144927537,
+      "falsePositiveRate": 0.019404915912031046,
+      "balancedAccuracy": 0.8732212160413971,
       "confusion": {
-        "truePositive": 1406,
-        "trueNegative": 1433,
-        "falsePositive": 113,
-        "falseNegative": 140
+        "truePositive": 1184,
+        "trueNegative": 1516,
+        "falsePositive": 30,
+        "falseNegative": 362
       }
     },
     "heldOutTest": {
       "samples": 3160,
-      "accuracy": 0.9186708860759494,
-      "precision": 0.9194673430564363,
-      "recall": 0.9177215189873418,
-      "f1": 0.9185936015204309,
-      "falsePositiveRate": 0.08037974683544304,
-      "balancedAccuracy": 0.9186708860759494,
+      "accuracy": 0.8787974683544304,
+      "precision": 0.9746233148295004,
+      "recall": 0.7778481012658228,
+      "f1": 0.8651883139739529,
+      "falsePositiveRate": 0.020253164556962026,
+      "balancedAccuracy": 0.8787974683544304,
       "confusion": {
-        "truePositive": 1450,
-        "trueNegative": 1453,
-        "falsePositive": 127,
-        "falseNegative": 130
+        "truePositive": 1229,
+        "trueNegative": 1548,
+        "falsePositive": 32,
+        "falseNegative": 351
       }
     }
   },
+  "trainingRounds": [
+    {
+      "round": 1,
+      "trainingMistakes": 2188,
+      "trainingErrorRate": 0.08837547459407061,
+      "falsePositives": 1115,
+      "falseNegatives": 1073
+    },
+    {
+      "round": 2,
+      "trainingMistakes": 2003,
+      "trainingErrorRate": 0.08090314241861217,
+      "falsePositives": 1046,
+      "falseNegatives": 957
+    },
+    {
+      "round": 3,
+      "trainingMistakes": 1952,
+      "trainingErrorRate": 0.07884320219726956,
+      "falsePositives": 1014,
+      "falseNegatives": 938
+    },
+    {
+      "round": 4,
+      "trainingMistakes": 1962,
+      "trainingErrorRate": 0.07924711204459164,
+      "falsePositives": 992,
+      "falseNegatives": 970
+    },
+    {
+      "round": 5,
+      "trainingMistakes": 2071,
+      "trainingErrorRate": 0.0836497293804023,
+      "falsePositives": 1024,
+      "falseNegatives": 1047
+    }
+  ],
+  "thresholdPolicy": "Select the highest balanced-accuracy threshold with validation false-positive rate <= 2%; if unattainable, choose the lowest-FPR threshold.",
   "languagePolicy": "English-only: every human and AI sample must pass the conservative English language gate; Polish and uncertain-language samples are excluded.",
   "limitations": [
     "HC3 mainly compares human answers with older ChatGPT answers.",
