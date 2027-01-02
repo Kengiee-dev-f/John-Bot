@@ -32,14 +32,9 @@ const commands = [
       .setType(ApplicationCommandType.Message)
   ),
   userInstalled(
-    new SlashCommandBuilder()
-      .setName("info")
-      .setDescription("Show message details and the experimental AI text detection score")
-      .addStringOption(option =>
-        option.setName("message_id")
-          .setDescription("Message ID from the current channel")
-          .setRequired(true)
-      )
+    new ContextMenuCommandBuilder()
+      .setName("Info")
+      .setType(ApplicationCommandType.Message)
   ),
   userInstalled(
     new SlashCommandBuilder()

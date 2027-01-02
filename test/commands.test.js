@@ -12,11 +12,11 @@ test("registers exactly the two message actions and three private slash commands
   assert.equal(payloads.length, 5);
   assert.deepEqual(
     payloads.filter(command => command.type === ApplicationCommandType.Message).map(command => command.name),
-    ["Save Evidence", "Create Infraction Log"]
+    ["Save Evidence", "Create Infraction Log", "Info"]
   );
   assert.deepEqual(
     payloads.filter(command => command.type === ApplicationCommandType.ChatInput).map(command => command.name),
-    ["info", "mylogs", "getlog"]
+    ["mylogs", "getlog"]
   );
 });
 
@@ -45,9 +45,3 @@ test("getlog requires an evidence ID", () => {
   assert.equal(getlog.options[0].required, true);
 });
 
-test("info requires a message ID", () => {
-  const info = commands.find(command => command.name === "info").toJSON();
-  assert.equal(info.options.length, 1);
-  assert.equal(info.options[0].name, "message_id");
-  assert.equal(info.options[0].required, true);
-});
